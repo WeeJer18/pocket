@@ -1,5 +1,5 @@
 // Caches the app's own files so it opens offline. Data requests to Google are never cached.
-const CACHE = 'pockets-v6';
+const CACHE = 'pockets-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 

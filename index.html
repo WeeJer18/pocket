@@ -216,6 +216,8 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 
 /* Rings */
 .rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.ring .left.over { color: var(--red); }
+.row-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .ring-note { font-size: 12px; color: var(--secondary); margin-top: 2px; }
 .ring-note.cut { color: var(--orange); font-weight: 600; }
 .ring-graphic { position: relative; display: block; width: 84px; margin: 0 auto 8px; }
@@ -285,6 +287,10 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .segmented { display: grid; background: var(--fill); border-radius: 9px; padding: 2px; margin: 8px 0 4px; }
 .segmented button { border: 0; background: none; border-radius: 7px; padding: 7px 4px; font-size: 14px; cursor: pointer; }
 .segmented button[aria-pressed="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+/* iOS uses a lighter grey for the selected segment in dark mode; the card colour barely shows on the track. */
+@supports (color: light-dark(white, black)) {
+  .segmented button[aria-pressed="true"] { background: light-dark(#ffffff, #636366); }
+}
 
 /* Empty and status states */
 .empty { text-align: center; color: var(--secondary); padding: 48px 24px; }
@@ -410,7 +416,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
     <span class="splash-name">Pockets</span>
   </div>
 
-  <main id="app" aria-live="polite"></main>
+  <main id="app"></main>
 
   <nav class="tabbar" aria-label="Sections">
     <button type="button" data-tab="home" aria-current="page">
@@ -446,14 +452,29 @@ const store = {
     localStorage.removeItem('ft.demo');
   },
   setDemo(on) { on ? localStorage.setItem('ft.demo', '1') : localStorage.removeItem('ft.demo'); },
-  clear() { ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue'].forEach((k) => localStorage.removeItem(k)); },
-  get queue() { try { return JSON.parse(localStorage.getItem('ft.queue') || '[]'); } catch { return []; } },
+  clear() {
+    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.categories']
+      .forEach((k) => localStorage.removeItem(k));
+  },
+  list(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
+  // Spends saved offline, waiting to send.
+  get queue() { return this.list('ft.queue'); },
   set queue(q) { localStorage.setItem('ft.queue', JSON.stringify(q)); },
+  // Queued spends your sheet refused (e.g. an unknown category); shown in Settings to retry or discard.
+  get failed() { return this.list('ft.failed'); },
+  set failed(q) { localStorage.setItem('ft.failed', JSON.stringify(q)); },
+  // Last category list, so Add works offline.
+  get categories() { const c = this.list('ft.categories'); return c.length ? c : null; },
+  set categories(c) { localStorage.setItem('ft.categories', JSON.stringify(c)); },
 };
+
+// Used when the category list has never loaded on this phone.
+const DEFAULT_CATEGORIES = ['Meals', 'Groceries', 'Drinks & Snacks', 'Transport', 'Shopping', 'Entertainment', 'Bills',
+  'Software & AI', 'Health & Fitness', 'Personal Care', 'Gift', 'Hobbies', 'Travel', 'Others'];
 
 if (new URLSearchParams(location.search).has('demo')) store.setDemo(true);
 
-const state = { tab: 'home', summary: null, review: null, offline: false, error: '', reviewError: '' };
+const state = { tab: 'home', summary: null, review: null, categories: null, offline: false, error: '', reviewError: '' };
 
 // ------------------------------------------------------------------ API
 
@@ -474,21 +495,48 @@ async function api(action, data = {}) {
   return body;
 }
 
-/** Sends spends saved while offline. */
+/** True when a request failed because there's no connection (not because the sheet said no). */
+const isNetworkError = (err) => err instanceof TypeError || !navigator.onLine;
+
+/**
+ * Sends spends saved while offline, oldest first. A network problem stops and waits for next time;
+ * a spend the sheet refuses is moved to Settings so it can't hold up the rest.
+ */
 async function flushQueue() {
   let queue = store.queue;
   while (queue.length) {
-    try { await api('log', queue[0]); } catch { return; }
+    try {
+      await api('log', queue[0]);
+    } catch (err) {
+      if (isNetworkError(err)) return;
+      store.failed = [...store.failed, { ...queue[0], error: err.message }];
+      toast(`A spend saved offline couldn't be sent: ${err.message} See Settings.`, 6000);
+    }
     queue = queue.slice(1);
     store.queue = queue;
   }
 }
 
+/** Date, time and a unique id for a new spend, taken on this phone when you tap Save. */
+function stamp() {
+  const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, '');
+  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, clientId: id.slice(0, 20) };
+}
+
+/** An amount you typed: "12.50", "1,234.50", "$8". Returns the number, or null if it isn't one. */
+function readAmount(text) {
+  const t = String(text || '').trim().replace(/^S?\$\s*/, '');
+  if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$|^\.\d{1,2}$/.test(t)) return null;
+  return parseFloat(t.replace(/,/g, ''));
+}
+
 // ------------------------------------------------------------------ helpers
 
 const money = new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD' });
-const fmt = (n) => money.format(Number(n) || 0);
-const fmtDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+const fmt = (n) => { const v = Number(n) || 0; return (v < 0 ? '−' : '') + money.format(Math.abs(v)); };
+const fmtDay = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) : '');
 
 /** Small element builder; children may be strings (set as text, never HTML). */
 function h(tag, attrs = {}, ...children) {
@@ -506,6 +554,10 @@ function h(tag, attrs = {}, ...children) {
   }
   return el;
 }
+
+// The small logo in Home's top bar. Made once and reused on every redraw, so it never
+// reloads (a fresh <img> is blank for a moment while it decodes, which looked like a flicker).
+const BRAND_LOGO = h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28', decoding: 'sync' });
 
 const ICONS = {
   // Clockwise arrow, drawn as a stroke like SF Symbols' arrow.clockwise.
@@ -630,10 +682,11 @@ function ring(fraction, color, icon) {
   const r = 36, c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
   const glyph = `<svg class="ring-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:${color}">${RING_ICONS[icon]}</svg>`;
+  // At 0 the bar is left out: a zero-length dash with round ends still draws a dot.
+  const bar = f > 0 ? `<circle class="bar" cx="42" cy="42" r="${r}" fill="none" stroke-width="10" stroke-linecap="round"
+      stroke="${color}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}"/>` : '';
   const svg = glyph + `<svg viewBox="0 0 84 84" aria-hidden="true">
-    <circle class="track" cx="42" cy="42" r="${r}" fill="none" stroke-width="10"/>
-    <circle class="bar" cx="42" cy="42" r="${r}" fill="none" stroke-width="10" stroke-linecap="round"
-      stroke="${color}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+    <circle class="track" cx="42" cy="42" r="${r}" fill="none" stroke-width="10"/>${bar}</svg>`;
   return h('span', { class: 'ring-graphic', html: svg });
 }
 
@@ -644,23 +697,23 @@ function ring(fraction, color, icon) {
 function categoryChips(ranked, selected, onPick) {
   const top = ranked.slice(0, 6);
   if (selected && !top.includes(selected)) top.push(selected);
-  const group = h('div', { class: 'chips' });
+  const chips = h('div', { class: 'chips' });
   const chip = (name) => h('button', {
     class: 'chip', type: 'button', 'aria-pressed': String(name === selected),
     onclick: (e) => {
       selected = name;
-      group.querySelectorAll('.chip[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+      chips.querySelectorAll('.chip[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
       onPick(name);
     },
   }, name);
-  group.append(...top.map(chip));
+  chips.append(...top.map(chip));
   const rest = ranked.filter((n) => !top.includes(n));
   if (rest.length) {
     const more = h('button', { class: 'chip more', type: 'button' }, 'More…');
     more.addEventListener('click', () => { more.replaceWith(...rest.map(chip)); });
-    group.append(more);
+    chips.append(more);
   }
-  return group;
+  return chips;
 }
 
 /** A fieldset with a visible legend around a group of controls. */
@@ -683,7 +736,8 @@ function usedColor(used) {
 
 // ------------------------------------------------------------------ screens
 
-function render() {
+/** Draws the current screen. `toTop` scrolls up; data refreshes keep your place. */
+function render(toTop = false) {
   document.querySelectorAll('.tabbar button').forEach((b) => {
     if (b.dataset.tab === state.tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -691,17 +745,17 @@ function render() {
   document.querySelector('.tabbar').hidden = state.tab === 'connect';
   const app = document.getElementById('app');
   app.replaceChildren(({ home: Home, review: Review, add: Add, connect: Connect, settings: Settings })[state.tab]());
-  window.scrollTo(0, 0);
+  if (toTop) window.scrollTo(0, 0);
 }
 
-function go(tab) { state.tab = tab; render(); if (tab === 'home') loadSummary(); if (tab === 'review') loadReview(); }
+function go(tab) { state.tab = tab; render(true); if (tab === 'home') loadSummary(); if (tab === 'review') loadReview(); }
 
 /** iOS-style large title; any buttons sit in their own row above it, aligned right. */
 function header(title, subtitle, ...buttons) {
   return h('header', { class: 'header' + (buttons.length ? ' has-actions' : '') },
     buttons.length ? h('div', { class: 'topbar' },
       h('div', { class: 'brand' },
-        h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28' }), h('span', {}, 'Pockets')),
+        BRAND_LOGO, h('span', {}, 'Pockets')),
       h('div', { class: 'actions' }, buttons)) : null,
     h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null));
 }
@@ -712,26 +766,33 @@ function iconButton(name, label, onclick) {
 
 function Home() {
   const s = state.summary;
-  const today = new Date();
+  // Use the date the numbers are for, so the heading always matches them.
+  const today = s && s.today ? new Date(s.today + 'T00:00:00') : new Date();
   const title = s ? s.month.split(' ')[0] : today.toLocaleDateString('en-SG', { month: 'long' });
   const sub = today.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
   const wrap = h('div', {}, header(longMonth(title), sub,
     themeButton(),
-    iconButton('refresh', 'Refresh', () => loadSummary(true)),
+    iconButton('refresh', 'Refresh', () => loadSummary()),
     iconButton('gear', 'Settings', () => go('settings'))));
 
   if (store.demo) wrap.append(h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.'));
   if (state.offline) wrap.append(h('div', { class: 'banner' }, 'Offline: showing the last update.'));
-  if (state.error && !s) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.error));
+  if (state.error) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.error));
+  const failed = store.failed.length;
+  if (failed) {
+    wrap.append(h('div', { class: 'list' }, h('button', { class: 'row warning', type: 'button', onclick: () => go('settings') },
+      h('span', { class: 'label' }, `${failed} spend${failed === 1 ? '' : 's'} saved offline couldn't be sent`),
+      h('span', { class: 'chevron' }, '›'))));
+  }
   if (!s) { if (!state.error) wrap.append(h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })); return wrap; }
 
   // This week's food
   const w = s.food.thisWeek;
   const hero = h('section', { class: 'card hero' }, h('div', { class: 'eyebrow' }, 'Food this week'));
-  if (w) {
+  if (w && s.food.budget > 0) {
     const over = w.left < 0;
     hero.append(
-      h('div', { class: 'big num' + (over ? ' over' : '') }, over ? '−' + fmt(-w.left) : fmt(w.left)),
+      h('div', { class: 'big num' + (over ? ' over' : '') }, fmt(w.left)),
       h('div', { class: 'sub' }, over
         ? `Over this week's allowance · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`
         : `${fmt(w.perDay)} a day · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`));
@@ -741,26 +802,34 @@ function Home() {
   wrap.append(hero);
 
   // Rings: food, savings and variable for the month (this week's food is the card above)
-  const foodUsed = s.food.budget > 0 ? s.food.spent / s.food.budget : 0;
-  const varUsedAmt = s.variable.committed + s.variable.other;
-  const varUsed = s.variable.budget > 0 ? varUsedAmt / s.variable.budget : 0;
-  const ringItem = (name, used, left, icon) => h('div', { class: 'ring' },
-    ring(used, usedColor(used), icon),
-    h('div', { class: 'left num' }, left < 0 ? fmt(-left) + ' over' : fmt(left) + ' left'), h('div', { class: 'name' }, name));
+  // Share of a budget used; spending with no budget at all counts as over.
+  const usedOf = (spent, budget) => (budget > 0 ? spent / budget : spent > 0 ? 2 : 0);
+  const foodUsed = usedOf(s.food.spent, s.food.budget);
+  const varUsed = usedOf(s.variable.committed + s.variable.other, s.variable.budget);
+  // Amount on one line, "Food left" / "Food over" on the next, so big numbers never push labels out of line.
+  const ringItem = (name, used, left, budget, icon) => {
+    const over = left < 0;
+    return h('div', { class: 'ring', role: 'group',
+      'aria-label': `${name}: ${fmt(Math.abs(left))} ${over ? 'over' : 'left'} of ${fmt(budget)}` },
+      ring(used, usedColor(used), icon),
+      h('div', { class: 'left num' + (over ? ' over' : '') }, fmt(Math.abs(left))),
+      h('div', { class: 'name' }, `${name} ${over ? 'over' : 'left'}`));
+  };
   // Savings ring: full while the month's savings are untouched; overspending on food and
   // variable (net of any money still left in either) cuts into it.
   const savings = s.split.savings.amount;
   const savingsLeft = Math.max(Math.min(s.saved, savings), 0);
   const cut = savings - savingsLeft;
-  const savingsItem = h('div', { class: 'ring' },
+  const savingsItem = h('div', { class: 'ring', role: 'group',
+    'aria-label': `Savings: ${fmt(savingsLeft)} of ${fmt(savings)}${cut > 0 ? `, ${fmt(cut)} cut` : ''}` },
     ring(savings > 0 ? savingsLeft / savings : 0, 'var(--savings)', 'savings'),
     h('div', { class: 'left num' }, fmt(savingsLeft)),
     h('div', { class: 'name' }, 'Savings'),
     cut > 0 ? h('div', { class: 'ring-note cut' }, `${fmt(cut)} cut`) : null);
   wrap.append(h('section', { class: 'card rings' },
-    ringItem('Food', foodUsed, s.food.left, 'food'),
+    ringItem('Food', foodUsed, s.food.left, s.food.budget, 'food'),
     savingsItem,
-    ringItem('Variable', varUsed, s.variable.free, 'variable')));
+    ringItem('Variable', varUsed, s.variable.free, s.variable.budget, 'variable')));
 
   // Review prompt
   if (s.review.count > 0) {
@@ -814,10 +883,14 @@ function row(label, value, small, cls) {
 function Review() {
   const wrap = h('div', {}, header('Review', 'Confirm categories and your share'));
   const r = state.review;
-  if (state.reviewError) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.reviewError));
+  if (state.reviewError) {
+    wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.reviewError),
+      h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => loadReview() }, 'Try again')));
+    if (!r) return wrap;
+  }
   if (!r) { wrap.append(h('div', { class: 'skeleton' })); return wrap; }
   if (!r.items.length) {
-    wrap.append(h('div', { class: 'empty' }, h('div', { class: 'tick' }, '✓'), h('div', {}, 'All caught up.')));
+    wrap.append(h('div', { class: 'empty', tabindex: '-1' }, h('div', { class: 'tick' }, '✓'), h('div', {}, 'All caught up.')));
     return wrap;
   }
   r.items.forEach((item) => wrap.append(ReviewCard(item, r.ranked)));
@@ -832,11 +905,12 @@ function ReviewCard(item, ranked) {
     placeholder: foreign ? 'Same as paid' : fmt(item.amountPaid),
     value: item.amountMine == null ? '' : String(item.amountMine) });
   const error = errorLine();
-  const confirm = h('button', { class: 'btn', type: 'submit' }, 'Confirm');
+  const name = item.merchant || item.method;
+  const confirm = h('button', { class: 'btn', type: 'submit', 'aria-label': `Confirm ${name}` }, 'Confirm');
 
-  const card = h('form', { class: 'review-card', novalidate: true },
+  const card = h('form', { class: 'review-card', novalidate: true, 'aria-label': name },
     h('div', { class: 'review-head' },
-      h('div', {}, h('h3', {}, item.merchant || item.method),
+      h('div', {}, h('h3', { tabindex: '-1' }, name),
         h('small', {}, [fmtDay(item.date), item.time, item.card || item.method].filter(Boolean).join(' · '))),
       h('div', { class: 'amount num' }, foreign ? 'Foreign' : fmt(item.amountPaid))),
     item.note ? h('p', { class: 'review-note' }, item.note.replace(/: enter the SGD amount in amount_paid$/, '')) : null,
@@ -845,13 +919,14 @@ function ReviewCard(item, ranked) {
     field('Your share', mineInput),
     error,
     h('div', { class: 'actions-row' },
-      h('button', { class: 'btn danger', type: 'button', onclick: () => remove() }, 'Delete'),
+      h('button', { class: 'btn danger', type: 'button', 'aria-label': `Delete ${name}`, onclick: () => remove() }, 'Delete'),
       confirm));
 
   card.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!category) return error.show('Pick a category.');
-    if (foreign && !(parseFloat(paidInput.value) > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD.'); }
+    if (foreign && !(readAmount(paidInput.value) > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD, like 12.50.'); }
+    if (mineInput.value.trim() && readAmount(mineInput.value) === null) { mineInput.focus(); return error.show('Your share should be an amount, like 15.00.'); }
     error.show('');
     confirm.disabled = true;
     try {
@@ -872,7 +947,14 @@ function ReviewCard(item, ranked) {
     card.classList.add('leaving');
     state.review.items = state.review.items.filter((x) => x.id !== item.id);
     setBadge(state.review.items.length);
-    setTimeout(() => { if (!state.review.items.length) render(); else card.remove(); }, 250);
+    // Keep Home's count in step, so it doesn't show the old number on the way back.
+    if (state.summary) state.summary.review.count = Math.max(0, state.summary.review.count - 1);
+    const next = card.nextElementSibling;
+    setTimeout(() => {
+      if (!state.review.items.length) { render(); document.querySelector('.empty')?.focus(); return; }
+      card.remove();
+      (next?.querySelector('h3') || document.querySelector('.review-card h3'))?.focus();
+    }, 250);
   }
 
   return card;
@@ -912,11 +994,14 @@ function Add() {
   });
 
   const chips = h('div');
+  const note = h('p', { class: 'help', hidden: true }, 'Showing your last saved categories; your sheet couldn\'t be reached.');
   const fillChips = (names) => chips.replaceChildren(
     categoryChips(names, category, (name) => { category = name; error.show(''); }));
-  fillChips(state.categories || []);
+  fillChips(state.categories || store.categories || DEFAULT_CATEGORIES);
   if (!state.categories) {
-    api('categories').then((r) => { state.categories = r.categories; fillChips(r.categories); }).catch(() => {});
+    api('categories')
+      .then((r) => { state.categories = r.categories; store.categories = r.categories; fillChips(r.categories); })
+      .catch(() => { note.hidden = false; });
   }
   amount.addEventListener('input', () => error.show(''));
 
@@ -926,23 +1011,24 @@ function Add() {
       h('label', { class: 'amount-label', for: 'add-amount' }, 'Amount'), amount,
       group('Paid with', methods),
       cardGroup),
-    group('Category', chips),
+    group('Category', chips, note),
     field('Shop or person', merchant),
     error,
     h('div', { class: 'actions-row' }, save));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!(parseFloat(amount.value) > 0)) { amount.focus(); return error.show('Enter an amount.'); }
+    const value = readAmount(amount.value);
+    if (!(value > 0)) { amount.focus(); return error.show('Enter an amount, like 12.50.'); }
     if (!category) return error.show('Pick a category.');
-    const entry = { amount: amount.value, category, method, merchant: merchant.value.trim(), source: 'app' };
+    const entry = { amount: String(value), category, method, merchant: merchant.value.trim(), source: 'app', ...stamp() };
     if (method === 'Card') entry.card = card;
     save.disabled = true;
     try {
       const r = await api('log', entry);
       toast(r.message || 'Saved.');
     } catch (err) {
-      if (!navigator.onLine || err instanceof TypeError) {
+      if (isNetworkError(err)) {
         store.queue = [...store.queue, entry];
         toast('Offline: saved on this phone and will send when you\'re back online.');
       } else { error.show(err.message); save.disabled = false; return; }
@@ -965,12 +1051,15 @@ function Connect() {
     field('Token', token),
     error,
     h('div', { class: 'actions-row' }, save),
-    h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
-      onclick: () => { store.setDemo(true); go('home'); } }, 'Try with sample data')));
+    store.url && !store.demo
+      ? h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
+        onclick: () => go('settings') }, 'Cancel'))
+      : h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
+        onclick: () => { store.setDemo(true); go('home'); } }, 'Try with sample data')));
   [url, token].forEach((i) => i.addEventListener('input', () => error.show('')));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url.value.trim())) {
+    if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(url.value.trim())) {
       url.focus();
       return error.show('The URL should look like https://script.google.com/macros/s/…/exec, with no /u/0/ in it.');
     }
@@ -983,19 +1072,52 @@ function Connect() {
 }
 
 function Settings() {
+  const failed = store.failed;
+  const failedList = failed.length ? [
+    h('div', { class: 'section-title' }, 'Couldn\'t be sent'),
+    h('div', { class: 'list' }, failed.map((f) => h('div', { class: 'row' },
+      h('div', { class: 'label' }, `${fmt(f.amount)} · ${f.category}${f.merchant ? ' · ' + f.merchant : ''}`,
+        h('small', {}, `${fmtDay(f.date)} · ${f.error}`)),
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'chip', type: 'button', 'aria-label': `Retry ${fmt(f.amount)} ${f.category}`, onclick: () => {
+          const { error, ...entry } = takeFailed(f.clientId);
+          if (entry.clientId) store.queue = [...store.queue, entry];
+          go('home');
+        } }, 'Retry'),
+        h('button', { class: 'chip', type: 'button', 'aria-label': `Discard ${fmt(f.amount)} ${f.category}`, onclick: () => {
+          if (confirm('Discard this spend? It won\'t be added to your sheet.')) { takeFailed(f.clientId); render(); }
+        } }, 'Discard')))))] : [];
   return h('div', {}, header('Settings', store.demo ? 'Demo mode' : 'Connected to your sheet'),
     h('div', { class: 'list' },
       row('Spends waiting to send', String(store.queue.length)),
       h('button', { class: 'row', type: 'button', onclick: () => go('connect') },
         h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), h('span', { class: 'chevron' }, '›'))),
-    h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button',
-      onclick: () => { if (confirm('Remove the URL and token from this phone?')) { store.clear(); go('connect'); } } },
+    ...failedList,
+    h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button', onclick: disconnect },
       'Disconnect this phone')));
+}
+
+/** Removes one spend from the "couldn't be sent" list, by its id, and returns it ({} if it's already gone). */
+function takeFailed(clientId) {
+  const list = store.failed;
+  const found = list.find((x) => x.clientId === clientId) || {};
+  store.failed = list.filter((x) => x.clientId !== clientId);
+  return found;
+}
+
+function disconnect() {
+  const unsent = store.queue.length + store.failed.length;
+  const warning = unsent ? `\n\n${unsent === 1 ? '1 spend on this phone hasn\'t' : unsent + ' spends on this phone haven\'t'} reached your sheet and will be lost.` : '';
+  if (!confirm('Remove the URL and token from this phone?' + warning)) return;
+  store.clear();
+  Object.assign(state, { summary: null, review: null, categories: null, offline: false, error: '', reviewError: '' });
+  setBadge(0);
+  go('connect');
 }
 
 // ------------------------------------------------------------------ loading
 
-async function loadSummary(force) {
+async function loadSummary() {
   if (!state.summary) {
     try { state.summary = JSON.parse(localStorage.getItem('ft.summary') || 'null'); } catch { /* ignore */ }
     if (state.summary && state.tab === 'home') render();
@@ -1009,8 +1131,13 @@ async function loadSummary(force) {
     if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
     setBadge(s.review.count);
   } catch (err) {
-    state.offline = !!state.summary;
-    state.error = err.message;
+    if (isNetworkError(err)) {
+      state.offline = !!state.summary;
+      state.error = state.summary ? '' : 'You\'re offline. Your numbers will show once you\'re connected.';
+    } else {
+      state.offline = false;
+      state.error = err.message;
+    }
   }
   if (state.tab === 'home') render();
 }
@@ -1021,8 +1148,8 @@ async function loadReview() {
     state.reviewError = '';
     setBadge(state.review.items.length);
   } catch (err) {
-    state.reviewError = err.message;
-    state.review = state.review || { items: [], ranked: [] };
+    // Keep what was already shown (or nothing), never a false "All caught up".
+    state.reviewError = isNetworkError(err) ? 'You\'re offline. Try again when you\'re connected.' : err.message;
   }
   if (state.tab === 'review') render();
 }
@@ -1030,8 +1157,7 @@ async function loadReview() {
 // ------------------------------------------------------------------ demo data
 
 const demo = (() => {
-  const cats = ['Meals', 'Groceries', 'Drinks & Snacks', 'Transport', 'Shopping', 'Entertainment', 'Bills',
-    'Software & AI', 'Health & Fitness', 'Personal Care', 'Gift', 'Hobbies', 'Travel', 'Others'];
+  const cats = DEFAULT_CATEGORIES;
   const review = [
     { id: 'd1', date: '2026-12-20', time: '12:41', merchant: 'KOPITIAM SQUARE', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 6.8, amountMine: null, note: '', category: '', suggested: 'Meals' },
     { id: 'd2', date: '2026-12-19', time: '20:15', merchant: 'SUSHIRO BUGIS', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 64.2, amountMine: null, note: '', category: '', suggested: '' },
