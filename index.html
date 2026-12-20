@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Apply a saved light/dark choice before anything paints (no saved choice = follow the phone).
+    try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('ft.colorScheme') || 'light dark'; } catch (e) {}
+  </script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Budget">
+  <title>Budget</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <style>
+/* Budget web app: iOS look using the system font and iOS system colours. */
+
+:root {
+  /* Follows the phone's light/dark setting; the in-app button can pin one (see the meta tag in index.html). */
+  color-scheme: light dark;
+  &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+  /* Raw colours: -l for light, -d for dark (iOS system colours; savings is a deeper cyan). */
+  --bg-l: #f2f2f7;
+  --bg-d: #000000;
+  --card-l: #ffffff;
+  --card-d: #1c1c1e;
+  --fill-l: rgba(120, 120, 128, 0.12);
+  --fill-d: rgba(118, 118, 128, 0.24);
+  --label-l: #000000;
+  --label-d: #ffffff;
+  --secondary-l: rgba(60, 60, 67, 0.6);
+  --secondary-d: rgba(235, 235, 245, 0.6);
+  --separator-l: rgba(60, 60, 67, 0.18);
+  --separator-d: rgba(84, 84, 88, 0.6);
+  --tint-l: #007aff;
+  --tint-d: #0a84ff;
+  --green-l: #34c759;
+  --green-d: #30d158;
+  --orange-l: #ff9500;
+  --orange-d: #ff9f0a;
+  --red-l: #ff3b30;
+  --red-d: #ff453a;
+  --savings-l: #1e9fd6;
+  --savings-d: #3cb4e6;
+  --ring-track-l: rgba(120, 120, 128, 0.16);
+  --ring-track-d: rgba(118, 118, 128, 0.3);
+  --bar-l: rgba(249, 249, 249, 0.86);
+  --bar-d: rgba(22, 22, 24, 0.86);
+  --radius: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --target-size: 24px;
+  accent-color: var(--tint);
+}
+
+/* Touch screens get 44px targets (WCAG 2.5.5). */
+@media (pointer: coarse) {
+  :root { --target-size: 44px; }
+}
+
+/* Tokens pick the light or dark value from the colour scheme in use. */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-l), var(--bg-d));
+    --card: light-dark(var(--card-l), var(--card-d));
+    --fill: light-dark(var(--fill-l), var(--fill-d));
+    --label: light-dark(var(--label-l), var(--label-d));
+    --secondary: light-dark(var(--secondary-l), var(--secondary-d));
+    --separator: light-dark(var(--separator-l), var(--separator-d));
+    --tint: light-dark(var(--tint-l), var(--tint-d));
+    --green: light-dark(var(--green-l), var(--green-d));
+    --orange: light-dark(var(--orange-l), var(--orange-d));
+    --red: light-dark(var(--red-l), var(--red-d));
+    --savings: light-dark(var(--savings-l), var(--savings-d));
+    --ring-track: light-dark(var(--ring-track-l), var(--ring-track-d));
+    --bar: light-dark(var(--bar-l), var(--bar-d));
+  }
+}
+/* Older browsers without light-dark(): follow the system setting only. */
+@supports not (color: light-dark(white, black)) {
+  :root {
+    --bg: var(--bg-l);
+    --card: var(--card-l);
+    --fill: var(--fill-l);
+    --label: var(--label-l);
+    --secondary: var(--secondary-l);
+    --separator: var(--separator-l);
+    --tint: var(--tint-l);
+    --green: var(--green-l);
+    --orange: var(--orange-l);
+    --red: var(--red-l);
+    --savings: var(--savings-l);
+    --ring-track: var(--ring-track-l);
+    --bar: var(--bar-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d);
+      --card: var(--card-d);
+      --fill: var(--fill-d);
+      --label: var(--label-d);
+      --secondary: var(--secondary-d);
+      --separator: var(--separator-d);
+      --tint: var(--tint-d);
+      --green: var(--green-d);
+      --orange: var(--orange-d);
+      --red: var(--red-d);
+      --savings: var(--savings-d);
+      --ring-track: var(--ring-track-d);
+      --bar: var(--bar-d);
+    }
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Keep focused fields clear of the fixed tab bar. */
+  scroll-padding-bottom: calc(64px + var(--safe-bottom));
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+:where(button, input, .chip, .segmented button) { min-block-size: var(--target-size); }
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 12px) max(16px, var(--safe-right)) calc(var(--safe-bottom) + 96px) max(16px, var(--safe-left));
+}
+
+button, input { font: inherit; color: inherit; }
+
+.num { font-variant-numeric: tabular-nums; }
+
+/* Header */
+.header { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 4px 16px; }
+.header h1 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+.header p { margin: 2px 0 0; color: var(--secondary); font-size: 15px; }
+.icon-btn {
+  border: 0; background: var(--fill); width: 36px; height: 36px; min-block-size: 36px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--tint); cursor: pointer; position: relative;
+}
+/* Visually 36px, but the tap area reaches 44px. */
+.icon-btn::after { content: ""; position: absolute; inset: -4px; }
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.icon-btn svg.stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.header .actions { display: flex; gap: 8px; }
+/* With buttons: they get their own row above the title, like an iOS navigation bar. */
+.header.has-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+.header .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.header .brand { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+.header .brand img { border-radius: 7px; }
+
+.logo { display: block; width: 72px; height: 72px; border-radius: 16px; margin: 24px 4px 0; }
+
+/* Cards and grouped lists */
+.card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.section-title {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 0.02em;
+  color: var(--secondary); margin: 24px 16px 6px;
+}
+.list { background: var(--card); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; padding: 11px 16px; position: relative;
+}
+.row + .row::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--separator);
+}
+.row .label { flex: 1; min-width: 0; }
+.row .label small { display: block; color: var(--secondary); font-size: 13px; margin-top: 2px; }
+.row .value { color: var(--secondary); white-space: nowrap; }
+.row.total .label, .row.total .value { font-weight: 600; color: var(--label); }
+.row.warning { color: var(--orange); font-size: 15px; }
+.row .merchant { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); margin-right: 6px; vertical-align: middle; }
+button.row { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+.chevron { color: var(--secondary); opacity: 0.6; }
+
+/* Hero */
+.hero .eyebrow { font-size: 15px; color: var(--secondary); font-weight: 600; }
+.hero .big { font-size: 48px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 2px; }
+.hero .big.over { color: var(--red); }
+.hero .sub { color: var(--secondary); font-size: 15px; }
+
+/* Rings */
+.rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.ring-note { font-size: 12px; color: var(--secondary); margin-top: 2px; }
+.ring-note.cut { color: var(--orange); font-weight: 600; }
+.ring-graphic { position: relative; display: block; width: 84px; margin: 0 auto 8px; }
+.ring svg { width: 84px; height: 84px; display: block; transform: rotate(-90deg); }
+.ring svg.ring-icon {
+  position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; transform: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.ring .track { stroke: var(--ring-track); }
+.ring .bar { transition: stroke-dasharray 0.6s ease; }
+.ring .name { font-size: 13px; color: var(--secondary); }
+.ring .left { font-size: 15px; font-weight: 600; }
+
+/* Review cards */
+.review-card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.review-card.leaving { opacity: 0; transform: scale(0.97); transition: opacity 0.25s, transform 0.25s; }
+.review-head { display: flex; justify-content: space-between; gap: 12px; }
+.review-head h3 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.review-head small, .review-note { color: var(--secondary); font-size: 13px; }
+.review-head .amount { font-size: 20px; font-weight: 600; white-space: nowrap; }
+.review-note { margin: 8px 0 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.chip {
+  border: 0; background: var(--fill); border-radius: 999px; padding: 7px 14px;
+  font-size: 15px; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--tint); color: #fff; }
+.chip.more { background: none; color: var(--tint); }
+
+.field { display: flex; align-items: center; gap: 12px; background: var(--fill); border-radius: 10px; padding: 0 12px; margin-bottom: 12px; }
+.field label { color: var(--secondary); font-size: 15px; white-space: nowrap; }
+.field input { flex: 1; min-width: 0; border: 0; background: none; padding: 11px 0; outline: none; text-align: right; }
+/* The input's own outline is off, so the whole field shows focus instead. */
+.field:focus-within, .amount-input:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.amount-input { border-radius: 10px; }
+.amount-label { display: block; text-align: center; color: var(--secondary); font-size: 13px; }
+
+fieldset.group { border: 0; padding: 0; margin: 0 0 4px; min-width: 0; }
+fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
+.card fieldset.group > legend { margin-left: 0; }
+.review-card fieldset.group { margin-top: 14px; }
+.review-card fieldset.group > legend { margin: 0; }
+.review-card .chips { margin-top: 8px; }
+
+.error { color: var(--red); font-size: 15px; margin: 0 4px 12px; }
+.banner.error-banner { color: var(--red); }
+.help { color: var(--secondary); font-size: 15px; margin: 0 4px 16px; }
+.actions-row.spaced { margin-top: 24px; }
+.field input::placeholder { color: var(--secondary); opacity: 0.7; }
+
+.actions-row { display: flex; gap: 10px; }
+.btn {
+  flex: 1; border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 600; cursor: pointer;
+  background: var(--tint); color: #fff;
+}
+.btn.secondary { background: var(--fill); color: var(--tint); }
+.btn.danger { flex: 0 0 auto; background: none; color: var(--red); font-weight: 400; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Add screen */
+.amount-input {
+  display: block; width: 100%; border: 0; background: none; outline: none;
+  font-size: 56px; font-weight: 700; text-align: center; padding: 8px 0;
+}
+.amount-input::placeholder { color: var(--secondary); opacity: 0.5; }
+.segmented { display: grid; background: var(--fill); border-radius: 9px; padding: 2px; margin: 8px 0 4px; }
+.segmented button { border: 0; background: none; border-radius: 7px; padding: 7px 4px; font-size: 14px; cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+/* Empty and status states */
+.empty { text-align: center; color: var(--secondary); padding: 48px 24px; }
+.empty .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; margin: 0 auto 12px; font-size: 30px; }
+.banner { background: var(--fill); color: var(--secondary); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+.skeleton { height: 120px; border-radius: var(--radius); background: var(--card); margin-bottom: 16px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+
+/* Tab bar */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px var(--safe-right) calc(var(--safe-bottom) + 6px) var(--safe-left);
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+}
+.tabbar button {
+  border: 0; background: none; display: grid; justify-items: center; gap: 2px;
+  font-size: 10px; color: var(--secondary); cursor: pointer; position: relative; padding: 2px 0;
+}
+.tabbar svg { width: 26px; height: 26px; fill: currentColor; }
+.tabbar button[aria-current="page"] { color: var(--tint); font-weight: 600; }
+.badge {
+  position: absolute; top: -2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px; background: var(--red); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px;
+}
+
+/* Toasts: manual popovers in the top layer, placed above the tab bar. */
+.toast {
+  position: fixed; inset: auto max(16px, var(--safe-right)) calc(var(--safe-bottom) + 76px) max(16px, var(--safe-left));
+  margin: 0 auto; max-width: 528px; width: auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 16px; border: 0; border-radius: 14px;
+  background: rgba(30, 30, 32, 0.94); color: #fff; font-size: 15px;
+}
+.toast:where([popover]:not(:popover-open)) { display: none; }
+.toast span { flex: 1; }
+.toast-close {
+  border: 0; background: none; color: rgba(255, 255, 255, 0.7); font-size: 15px; cursor: pointer;
+  min-inline-size: var(--target-size); border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Opening animation ("Slide in"): cards sweep in from the right and slot behind the pocket,
+   the wallet settles, the name fades up, then the whole layer fades out to the app. */
+.splash {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-content: center; justify-items: center; gap: 12px;
+  background: var(--bg);
+  animation: splash-out 0.3s ease 1.45s forwards;
+}
+.splash-logo { width: 180px; height: 180px; overflow: visible; }
+.splash-logo g { transform-box: fill-box; transform-origin: center; }
+.splash-name { font-size: 22px; font-weight: 600; letter-spacing: 0.01em; }
+
+/* Movement only when Reduce Motion is off; otherwise the finished logo shows and fades (opacity only). */
+@media (prefers-reduced-motion: no-preference) {
+  .splash .card { animation: splash-slide 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .splash .card.c2 { animation-delay: 0.18s; }
+  .splash .card.c3 { animation-delay: 0.36s; }
+  .splash .wallet { animation: splash-settle 0.35s ease-out 0.95s both; }
+  .splash-name { animation: splash-name 0.4s ease-out 1s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash { animation-delay: 0.6s; }
+}
+
+@keyframes splash-slide {
+  from { translate: 170px -70px; rotate: 18deg; opacity: 0; }
+  12% { opacity: 1; }
+  55% { translate: 0 -34px; rotate: -4deg; }
+  to { translate: 0 0; rotate: 0deg; opacity: 1; }
+}
+@keyframes splash-settle {
+  0%, 100% { scale: 1; }
+  40% { scale: 1.04 0.96; }
+}
+@keyframes splash-name {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Theme button: moon (switch to dark) while light is showing, sun (switch to light) while dark is showing. */
+.theme-btn .to-light { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .to-dark { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .to-light { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .to-dark { display: none; }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .to-light { display: inline; }
+}
+  </style>
+</head>
+<body>
+  <!-- Opening animation: cards slide into the wallet, then this fades to reveal the app. -->
+  <div class="splash" aria-hidden="true">
+    <svg class="splash-logo" viewBox="0 0 200 200">
+      <defs>
+        <linearGradient id="splash-front" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c06a35"/><stop offset="0.55" stop-color="#9a4c22"/><stop offset="1" stop-color="#6e2f10"/>
+        </linearGradient>
+        <linearGradient id="splash-back" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9a5228"/><stop offset="1" stop-color="#6b3214"/>
+        </linearGradient>
+      </defs>
+      <g class="wallet">
+        <rect x="43" y="70" width="114" height="76" rx="16" fill="url(#splash-back)"/>
+        <g class="card c1"><rect x="54" y="54" width="92" height="62" rx="12" fill="#0a64ec" stroke="#fff" stroke-width="2" transform="rotate(1.5 100 85)"/></g>
+        <g class="card c2"><rect x="50" y="66" width="100" height="62" rx="12" fill="#f0393c" stroke="#fff" stroke-width="2"/></g>
+        <g class="card c3"><rect x="51" y="80" width="98" height="62" rx="12" fill="#ffd60a" stroke="#fff" stroke-width="2"/></g>
+        <path d="M43 86 C 70 88, 95 101, 117 101 C 137 101, 150 94, 157 86 L157 130 Q157 146 141 146 L59 146 Q43 146 43 130 Z" fill="url(#splash-front)"/>
+        <path d="M43 86 C 70 88, 95 101, 117 101 C 137 101, 150 94, 157 86" fill="none" stroke="#dc8a52" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <span class="splash-name">Budget</span>
+  </div>
+
+  <main id="app" aria-live="polite"></main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button type="button" data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" data-tab="review">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h10v3H4z"/></svg>
+      <span>Review</span>
+      <b class="badge" hidden></b>
+    </button>
+    <button type="button" data-tab="add">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>
+      <span>Add</span>
+    </button>
+  </nav>
+
+  <div class="toasts" role="region" aria-label="Notifications"></div>
+  <div class="live sr-only" aria-live="polite"></div>
+  <script>
+// Budget web app. Talks to the Apps Script endpoint; keeps the URL and token
+// only in this device's localStorage. ?demo shows sample data with no connection.
+
+'use strict';
+
+const store = {
+  get url() { return localStorage.getItem('ft.url') || ''; },
+  get token() { return localStorage.getItem('ft.token') || ''; },
+  get demo() { return localStorage.getItem('ft.demo') === '1'; },
+  save(url, token) {
+    localStorage.setItem('ft.url', url.trim());
+    localStorage.setItem('ft.token', token.trim());
+    localStorage.removeItem('ft.demo');
+  },
+  setDemo(on) { on ? localStorage.setItem('ft.demo', '1') : localStorage.removeItem('ft.demo'); },
+  clear() { ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue'].forEach((k) => localStorage.removeItem(k)); },
+  get queue() { try { return JSON.parse(localStorage.getItem('ft.queue') || '[]'); } catch { return []; } },
+  set queue(q) { localStorage.setItem('ft.queue', JSON.stringify(q)); },
+};
+
+if (new URLSearchParams(location.search).has('demo')) store.setDemo(true);
+
+const state = { tab: 'home', summary: null, review: null, offline: false, error: '', reviewError: '' };
+
+// ------------------------------------------------------------------ API
+
+async function api(action, data = {}) {
+  if (store.demo) return demoApi(action, data);
+  // text/plain keeps this a "simple" request: Apps Script can't answer CORS preflights.
+  const res = await fetch(store.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token: store.token, action, ...data }),
+  });
+  const text = await res.text();
+  let body;
+  try { body = JSON.parse(text); } catch {
+    throw new Error('The web app URL did not return data. Check it ends in /exec and has no /u/0/ in it.');
+  }
+  if (!body.ok) throw new Error(body.error || 'Something went wrong.');
+  return body;
+}
+
+/** Sends spends saved while offline. */
+async function flushQueue() {
+  let queue = store.queue;
+  while (queue.length) {
+    try { await api('log', queue[0]); } catch { return; }
+    queue = queue.slice(1);
+    store.queue = queue;
+  }
+}
+
+// ------------------------------------------------------------------ helpers
+
+const money = new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD' });
+const fmt = (n) => money.format(Number(n) || 0);
+const fmtDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+
+/** Small element builder; children may be strings (set as text, never HTML). */
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v; // only used for our own static SVG
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+const ICONS = {
+  // Clockwise arrow, drawn as a stroke like SF Symbols' arrow.clockwise.
+  refresh: '<svg viewBox="0 0 24 24" class="stroke"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>',
+  // Outlined gear (Lucide "settings", ISC licence), same weight as the refresh arrow.
+  gear: '<svg viewBox="0 0 24 24" class="stroke"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
+/**
+ * Short confirmation in a manual popover inside the Notifications region.
+ * Only for non-critical results: errors are shown inline where they happened.
+ */
+// ------------------------------------------------------------------ light / dark
+
+/*
+ * Follows the phone's setting by default. The button flips to the opposite of what's showing:
+ * if that is a different look from the phone's, it's saved; if it matches the phone's, the saved
+ * choice is cleared and the app follows the phone again.
+ */
+const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const shownScheme = () => {
+  const m = schemeMeta.content;
+  return m === 'dark' || m === 'light' ? m : (systemDark() ? 'dark' : 'light');
+};
+
+function applyScheme(saved) {
+  schemeMeta.content = saved || 'light dark';
+  // Keep the status-bar colour in step with a pinned choice.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    if (!m.dataset.media) m.dataset.media = m.media;
+    m.media = saved ? 'all' : m.dataset.media;
+    if (saved) m.content = saved === 'dark' ? '#000000' : '#f2f2f7';
+    else m.content = m.dataset.media.includes('dark') ? '#000000' : '#f2f2f7';
+  });
+}
+
+function toggleScheme() {
+  const target = shownScheme() === 'dark' ? 'light' : 'dark';
+  const system = systemDark() ? 'dark' : 'light';
+  try {
+    if (target === system) localStorage.removeItem('ft.colorScheme');
+    else localStorage.setItem('ft.colorScheme', target);
+  } catch { /* still apply it for this visit */ }
+  applyScheme(target === system ? '' : target);
+}
+
+try { applyScheme(localStorage.getItem('ft.colorScheme') || ''); } catch { /* ignore */ }
+window.addEventListener('storage', (e) => { if (e.key === 'ft.colorScheme') applyScheme(e.newValue || ''); });
+
+function themeButton() {
+  const icon = (paths) => `<svg viewBox="0 0 24 24" class="stroke" aria-hidden="true">${paths}</svg>`;
+  return h('button', { class: 'icon-btn theme-btn', type: 'button', onclick: toggleScheme,
+    html: `<span class="to-dark">${icon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>')}<span class="sr-only">Switch to dark mode</span></span>` +
+      `<span class="to-light">${icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>')}<span class="sr-only">Switch to light mode</span></span>` });
+}
+
+function toast(text, ms = 4000) {
+  const region = document.querySelector('.toasts');
+  region.querySelectorAll('.toast').forEach(closeToast);
+  const prior = document.activeElement;
+  const el = h('div', { class: 'toast', id: 'toast-' + Date.now() }, h('span', {}, text));
+  const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': 'Close notification' }, '✕');
+  el.append(close);
+  const hasPopover = 'popover' in HTMLElement.prototype;
+  if (hasPopover) {
+    el.setAttribute('popover', 'manual');
+    close.setAttribute('popovertarget', el.id);
+    close.setAttribute('popovertargetaction', 'hide');
+    el.addEventListener('beforetoggle', (e) => {
+      if (e.newState === 'closed' && el.contains(document.activeElement) && prior && prior.isConnected) prior.focus();
+    });
+    el.addEventListener('toggle', (e) => { if (e.newState === 'closed') el.remove(); });
+  } else {
+    close.addEventListener('click', () => closeToast(el));
+  }
+  region.append(el);
+  if (hasPopover) el.showPopover();
+
+  if (typeof document.ariaNotify === 'function') document.ariaNotify(text);
+  else {
+    const live = document.querySelector('.live');
+    live.textContent = '';
+    setTimeout(() => { live.textContent = text; }, 50);
+  }
+
+  // Auto-dismiss, but never while focus is inside the toast.
+  const later = () => setTimeout(() => {
+    if (!el.isConnected) return;
+    if (el.contains(document.activeElement)) el.addEventListener('focusout', later, { once: true });
+    else closeToast(el);
+  }, ms);
+  later();
+}
+
+function closeToast(el) {
+  if (el.hasAttribute('popover') && el.matches(':popover-open')) el.hidePopover();
+  else el.remove();
+}
+
+/** Inline error area for a form; `show('')` clears it. */
+function errorLine() {
+  const el = h('p', { class: 'error', role: 'alert', hidden: true });
+  el.show = (msg) => { el.textContent = msg || ''; el.hidden = !msg; };
+  return el;
+}
+
+function setBadge(n) {
+  const b = document.querySelector('.tabbar .badge');
+  b.hidden = !n;
+  b.textContent = n > 99 ? '99+' : String(n || '');
+}
+
+// Line icons for the centre of each ring (Lucide shapes, ISC licence).
+const RING_ICONS = {
+  food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  variable: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  savings: '<path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path d="M16 10h.01"/><path d="M2 8v1a2 2 0 0 0 2 2h1"/>',
+};
+
+function ring(fraction, color, icon) {
+  const r = 36, c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, fraction));
+  const glyph = `<svg class="ring-icon" viewBox="0 0 24 24" aria-hidden="true" style="color:${color}">${RING_ICONS[icon]}</svg>`;
+  const svg = glyph + `<svg viewBox="0 0 84 84" aria-hidden="true">
+    <circle class="track" cx="42" cy="42" r="${r}" fill="none" stroke-width="10"/>
+    <circle class="bar" cx="42" cy="42" r="${r}" fill="none" stroke-width="10" stroke-linecap="round"
+      stroke="${color}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+  return h('span', { class: 'ring-graphic', html: svg });
+}
+
+/**
+ * Category chips: the 6 most used (plus the selected one), then "More" for the rest.
+ * `onPick(name)` runs when a chip is chosen.
+ */
+function categoryChips(ranked, selected, onPick) {
+  const top = ranked.slice(0, 6);
+  if (selected && !top.includes(selected)) top.push(selected);
+  const group = h('div', { class: 'chips' });
+  const chip = (name) => h('button', {
+    class: 'chip', type: 'button', 'aria-pressed': String(name === selected),
+    onclick: (e) => {
+      selected = name;
+      group.querySelectorAll('.chip[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+      onPick(name);
+    },
+  }, name);
+  group.append(...top.map(chip));
+  const rest = ranked.filter((n) => !top.includes(n));
+  if (rest.length) {
+    const more = h('button', { class: 'chip more', type: 'button' }, 'More…');
+    more.addEventListener('click', () => { more.replaceWith(...rest.map(chip)); });
+    group.append(more);
+  }
+  return group;
+}
+
+/** A fieldset with a visible legend around a group of controls. */
+function group(legend, ...children) {
+  return h('fieldset', { class: 'group' }, h('legend', { class: 'section-title' }, legend), children);
+}
+
+/** A labelled input row; the label is a real <label> tied to the input. */
+function field(labelText, input) {
+  if (!input.id) input.id = 'f-' + Math.random().toString(36).slice(2, 8);
+  return h('div', { class: 'field' }, h('label', { for: input.id }, labelText), input);
+}
+
+/** Ring colour by how much of a budget is used. */
+function usedColor(used) {
+  if (used > 1) return 'var(--red)';
+  if (used > 0.85) return 'var(--orange)';
+  return 'var(--green)';
+}
+
+// ------------------------------------------------------------------ screens
+
+function render() {
+  document.querySelectorAll('.tabbar button').forEach((b) => {
+    if (b.dataset.tab === state.tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  document.querySelector('.tabbar').hidden = state.tab === 'connect';
+  const app = document.getElementById('app');
+  app.replaceChildren(({ home: Home, review: Review, add: Add, connect: Connect, settings: Settings })[state.tab]());
+  window.scrollTo(0, 0);
+}
+
+function go(tab) { state.tab = tab; render(); if (tab === 'home') loadSummary(); if (tab === 'review') loadReview(); }
+
+/** iOS-style large title; any buttons sit in their own row above it, aligned right. */
+function header(title, subtitle, ...buttons) {
+  return h('header', { class: 'header' + (buttons.length ? ' has-actions' : '') },
+    buttons.length ? h('div', { class: 'topbar' },
+      h('div', { class: 'brand' },
+        h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28' }), h('span', {}, 'Budget')),
+      h('div', { class: 'actions' }, buttons)) : null,
+    h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null));
+}
+
+function iconButton(name, label, onclick) {
+  return h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick, html: ICONS[name] });
+}
+
+function Home() {
+  const s = state.summary;
+  const today = new Date();
+  const title = s ? s.month.split(' ')[0] : today.toLocaleDateString('en-SG', { month: 'long' });
+  const sub = today.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
+  const wrap = h('div', {}, header(longMonth(title), sub,
+    themeButton(),
+    iconButton('refresh', 'Refresh', () => loadSummary(true)),
+    iconButton('gear', 'Settings', () => go('settings'))));
+
+  if (store.demo) wrap.append(h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.'));
+  if (state.offline) wrap.append(h('div', { class: 'banner' }, 'Offline: showing the last update.'));
+  if (state.error && !s) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.error));
+  if (!s) { if (!state.error) wrap.append(h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })); return wrap; }
+
+  // This week's food
+  const w = s.food.thisWeek;
+  const hero = h('section', { class: 'card hero' }, h('div', { class: 'eyebrow' }, 'Food this week'));
+  if (w) {
+    const over = w.left < 0;
+    hero.append(
+      h('div', { class: 'big num' + (over ? ' over' : '') }, over ? '−' + fmt(-w.left) : fmt(w.left)),
+      h('div', { class: 'sub' }, over
+        ? `Over this week's allowance · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`
+        : `${fmt(w.perDay)} a day · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`));
+  } else {
+    hero.append(h('div', { class: 'sub' }, 'Add this month\'s income to see your food allowance.'));
+  }
+  wrap.append(hero);
+
+  // Rings: food, savings and variable for the month (this week's food is the card above)
+  const foodUsed = s.food.budget > 0 ? s.food.spent / s.food.budget : 0;
+  const varUsedAmt = s.variable.committed + s.variable.other;
+  const varUsed = s.variable.budget > 0 ? varUsedAmt / s.variable.budget : 0;
+  const ringItem = (name, used, left, icon) => h('div', { class: 'ring' },
+    ring(used, usedColor(used), icon),
+    h('div', { class: 'left num' }, left < 0 ? fmt(-left) + ' over' : fmt(left) + ' left'), h('div', { class: 'name' }, name));
+  // Savings ring: full while the month's savings are untouched; overspending on food and
+  // variable (net of any money still left in either) cuts into it.
+  const savings = s.split.savings.amount;
+  const savingsLeft = Math.max(Math.min(s.saved, savings), 0);
+  const cut = savings - savingsLeft;
+  const savingsItem = h('div', { class: 'ring' },
+    ring(savings > 0 ? savingsLeft / savings : 0, 'var(--savings)', 'savings'),
+    h('div', { class: 'left num' }, fmt(savingsLeft)),
+    h('div', { class: 'name' }, 'Savings'),
+    cut > 0 ? h('div', { class: 'ring-note cut' }, `${fmt(cut)} cut`) : null);
+  wrap.append(h('section', { class: 'card rings' },
+    ringItem('Food', foodUsed, s.food.left, 'food'),
+    savingsItem,
+    ringItem('Variable', varUsed, s.variable.free, 'variable')));
+
+  // Review prompt
+  if (s.review.count > 0) {
+    wrap.append(h('div', { class: 'list' }, h('button', { class: 'row', type: 'button', onclick: () => go('review') },
+      h('span', { class: 'label' }, h('span', { class: 'dot' }),
+        `${s.review.count} spend${s.review.count === 1 ? '' : 's'} to review`),
+      h('span', { class: 'chevron' }, '›'))));
+  }
+
+  // Month
+  const pct = (p) => Math.round(p * 100) + '%';
+  wrap.append(h('div', { class: 'section-title' }, 'This month'), h('div', { class: 'list' },
+    row('Inflow', fmt(s.income)),
+    row('Investment', fmt(s.investments)),
+    row(`Savings (${pct(s.split.savings.pct)})`, fmt(s.split.savings.amount)),
+    row(`Food (${pct(s.split.food.pct)})`, fmt(s.split.food.amount)),
+    row(`Variable (${pct(s.split.variable.pct)})`, fmt(s.split.variable.amount))));
+
+  // Variable breakdown
+  wrap.append(h('div', { class: 'section-title' }, 'Variable'), h('div', { class: 'list' },
+    row('Budget', fmt(s.variable.budget)),
+    row('Committed', fmt(s.variable.committed), 'Subscriptions and instalments'),
+    row('Other spends', fmt(s.variable.other)),
+    row('Free to spend', fmt(s.variable.free), null, 'total'),
+    s.variable.warning ? h('div', { class: 'row warning' }, s.variable.warning) : null));
+
+
+  // Recent
+  if (s.recent.length) {
+    wrap.append(h('div', { class: 'section-title' }, 'Recent'), h('div', { class: 'list' },
+      s.recent.map((t) => h('div', { class: 'row' },
+        h('div', { class: 'label' },
+          h('div', { class: 'merchant' }, t.status === 'new' ? h('span', { class: 'dot' }) : null, t.merchant || t.method),
+          h('small', {}, [t.category || 'Needs a category', fmtDay(t.date)].join(' · '))),
+        h('div', { class: 'value num' }, t.amount == null ? '—' : fmt(t.amount))))));
+  }
+  return wrap;
+}
+
+function longMonth(short) {
+  const i = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(short);
+  return i === -1 ? short : new Date(2000, i, 1).toLocaleDateString('en-SG', { month: 'long' });
+}
+
+function row(label, value, small, cls) {
+  return h('div', { class: 'row' + (cls ? ' ' + cls : '') },
+    h('div', { class: 'label' }, label, small ? h('small', {}, small) : null),
+    h('div', { class: 'value num' }, value));
+}
+
+function Review() {
+  const wrap = h('div', {}, header('Review', 'Confirm categories and your share'));
+  const r = state.review;
+  if (state.reviewError) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.reviewError));
+  if (!r) { wrap.append(h('div', { class: 'skeleton' })); return wrap; }
+  if (!r.items.length) {
+    wrap.append(h('div', { class: 'empty' }, h('div', { class: 'tick' }, '✓'), h('div', {}, 'All caught up.')));
+    return wrap;
+  }
+  r.items.forEach((item) => wrap.append(ReviewCard(item, r.ranked)));
+  return wrap;
+}
+
+function ReviewCard(item, ranked) {
+  let category = item.suggested || '';
+  const foreign = item.amountPaid == null;
+  const paidInput = h('input', { type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off' });
+  const mineInput = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off',
+    placeholder: foreign ? 'Same as paid' : fmt(item.amountPaid),
+    value: item.amountMine == null ? '' : String(item.amountMine) });
+  const error = errorLine();
+  const confirm = h('button', { class: 'btn', type: 'submit' }, 'Confirm');
+
+  const card = h('form', { class: 'review-card', novalidate: true },
+    h('div', { class: 'review-head' },
+      h('div', {}, h('h3', {}, item.merchant || item.method),
+        h('small', {}, [fmtDay(item.date), item.time, item.card || item.method].filter(Boolean).join(' · '))),
+      h('div', { class: 'amount num' }, foreign ? 'Foreign' : fmt(item.amountPaid))),
+    item.note ? h('p', { class: 'review-note' }, item.note.replace(/: enter the SGD amount in amount_paid$/, '')) : null,
+    group('Category', categoryChips(ranked, category, (name) => { category = name; error.show(''); })),
+    foreign ? field('SGD amount', paidInput) : null,
+    field('Your share', mineInput),
+    error,
+    h('div', { class: 'actions-row' },
+      h('button', { class: 'btn danger', type: 'button', onclick: () => remove() }, 'Delete'),
+      confirm));
+
+  card.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!category) return error.show('Pick a category.');
+    if (foreign && !(parseFloat(paidInput.value) > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD.'); }
+    error.show('');
+    confirm.disabled = true;
+    try {
+      const data = { id: item.id, category, amountMine: mineInput.value.trim() };
+      if (foreign) data.amountPaid = paidInput.value;
+      await api('update', data);
+      leave();
+    } catch (err) { error.show(err.message); confirm.disabled = false; }
+  });
+  [paidInput, mineInput].forEach((i) => i.addEventListener('input', () => error.show('')));
+
+  async function remove() {
+    if (!window.confirm(`Delete ${item.merchant || 'this spend'}? This can't be undone.`)) return;
+    try { await api('delete', { id: item.id }); leave(); } catch (err) { error.show(err.message); }
+  }
+
+  function leave() {
+    card.classList.add('leaving');
+    state.review.items = state.review.items.filter((x) => x.id !== item.id);
+    setBadge(state.review.items.length);
+    setTimeout(() => { if (!state.review.items.length) render(); else card.remove(); }, 250);
+  }
+
+  return card;
+}
+
+// Cards that can be picked when paying by card (stored in the sheet's card column).
+const CARDS = [['SC JumpStart', 'JumpStart'], ['UOB KrisFlyer', 'KrisFlyer'], ['YouTrip', 'YouTrip']];
+
+/** A row of iOS-style segment buttons; `onPick(value)` runs on change. */
+function segmented(options, selected, onPick) {
+  const el = h('div', { class: 'segmented', style: `grid-template-columns: repeat(${options.length}, 1fr)` },
+    options.map(([value, label]) => h('button', {
+      type: 'button', 'aria-pressed': String(value === selected),
+      onclick: (e) => {
+        el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+        onPick(value);
+      },
+    }, label)));
+  return el;
+}
+
+function Add() {
+  let method = 'PayNow';
+  let card = CARDS[0][0];
+  let category = '';
+  const amount = h('input', { id: 'add-amount', class: 'amount-input num', type: 'text', inputmode: 'decimal',
+    placeholder: '$0.00', autocomplete: 'off' });
+  const merchant = h('input', { type: 'text', placeholder: 'Optional, e.g. Kopitiam', autocomplete: 'off' });
+  const error = errorLine();
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Save');
+
+  const cardGroup = group('Which card', segmented(CARDS, card, (c) => { card = c; }));
+  cardGroup.hidden = true;
+  const methods = segmented(['PayNow', 'PayLah', 'Cash', 'Card'].map((m) => [m, m]), method, (m) => {
+    method = m;
+    cardGroup.hidden = m !== 'Card';
+  });
+
+  const chips = h('div');
+  const fillChips = (names) => chips.replaceChildren(
+    categoryChips(names, category, (name) => { category = name; error.show(''); }));
+  fillChips(state.categories || []);
+  if (!state.categories) {
+    api('categories').then((r) => { state.categories = r.categories; fillChips(r.categories); }).catch(() => {});
+  }
+  amount.addEventListener('input', () => error.show(''));
+
+  const form = h('form', { novalidate: true },
+    header('Add spend', 'PayNow, PayLah, cash or card'),
+    h('section', { class: 'card' },
+      h('label', { class: 'amount-label', for: 'add-amount' }, 'Amount'), amount,
+      group('Paid with', methods),
+      cardGroup),
+    group('Category', chips),
+    field('Shop or person', merchant),
+    error,
+    h('div', { class: 'actions-row' }, save));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!(parseFloat(amount.value) > 0)) { amount.focus(); return error.show('Enter an amount.'); }
+    if (!category) return error.show('Pick a category.');
+    const entry = { amount: amount.value, category, method, merchant: merchant.value.trim(), source: 'app' };
+    if (method === 'Card') entry.card = card;
+    save.disabled = true;
+    try {
+      const r = await api('log', entry);
+      toast(r.message || 'Saved.');
+    } catch (err) {
+      if (!navigator.onLine || err instanceof TypeError) {
+        store.queue = [...store.queue, entry];
+        toast('Offline: saved on this phone and will send when you\'re back online.');
+      } else { error.show(err.message); save.disabled = false; return; }
+    }
+    go('home');
+  });
+  return form;
+}
+
+function Connect() {
+  const url = h('input', { type: 'url', placeholder: 'https://script.google.com/macros/s/…/exec', value: store.url, autocomplete: 'off' });
+  const token = h('input', { type: 'password', placeholder: 'Token', value: store.token, autocomplete: 'off' });
+  const error = errorLine();
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Connect');
+  const form = h('form', { novalidate: true },
+    h('img', { class: 'logo', src: './icons/icon-192.png', alt: '', width: '72', height: '72' }),
+    header('Budget', 'Connect to your Google Sheet'),
+    h('p', { class: 'help' }, 'Paste the web app URL and the token from Finance → Show Shortcut token. They stay on this phone.'),
+    field('URL', url),
+    field('Token', token),
+    error,
+    h('div', { class: 'actions-row' }, save),
+    h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
+      onclick: () => { store.setDemo(true); go('home'); } }, 'Try with sample data')));
+  [url, token].forEach((i) => i.addEventListener('input', () => error.show('')));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url.value.trim())) {
+      url.focus();
+      return error.show('The URL should look like https://script.google.com/macros/s/…/exec, with no /u/0/ in it.');
+    }
+    if (!token.value.trim()) { token.focus(); return error.show('Paste your token.'); }
+    store.save(url.value, token.value);
+    save.disabled = true;
+    try { await api('categories'); go('home'); } catch (err) { error.show(err.message); save.disabled = false; }
+  });
+  return form;
+}
+
+function Settings() {
+  return h('div', {}, header('Settings', store.demo ? 'Demo mode' : 'Connected to your sheet'),
+    h('div', { class: 'list' },
+      row('Spends waiting to send', String(store.queue.length)),
+      h('button', { class: 'row', type: 'button', onclick: () => go('connect') },
+        h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), h('span', { class: 'chevron' }, '›'))),
+    h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button',
+      onclick: () => { if (confirm('Remove the URL and token from this phone?')) { store.clear(); go('connect'); } } },
+      'Disconnect this phone')));
+}
+
+// ------------------------------------------------------------------ loading
+
+async function loadSummary(force) {
+  if (!state.summary) {
+    try { state.summary = JSON.parse(localStorage.getItem('ft.summary') || 'null'); } catch { /* ignore */ }
+    if (state.summary && state.tab === 'home') render();
+  }
+  try {
+    await flushQueue();
+    const s = await api('summary');
+    state.summary = s;
+    state.offline = false;
+    state.error = '';
+    if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
+    setBadge(s.review.count);
+  } catch (err) {
+    state.offline = !!state.summary;
+    state.error = err.message;
+  }
+  if (state.tab === 'home') render();
+}
+
+async function loadReview() {
+  try {
+    state.review = await api('review');
+    state.reviewError = '';
+    setBadge(state.review.items.length);
+  } catch (err) {
+    state.reviewError = err.message;
+    state.review = state.review || { items: [], ranked: [] };
+  }
+  if (state.tab === 'review') render();
+}
+
+// ------------------------------------------------------------------ demo data
+
+const demo = (() => {
+  const cats = ['Meals', 'Groceries', 'Drinks & Snacks', 'Transport', 'Shopping', 'Entertainment', 'Bills',
+    'Software & AI', 'Health & Fitness', 'Personal Care', 'Gift', 'Hobbies', 'Travel', 'Others'];
+  const review = [
+    { id: 'd1', date: '2026-12-20', time: '12:41', merchant: 'KOPITIAM SQUARE', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 6.8, amountMine: null, note: '', category: '', suggested: 'Meals' },
+    { id: 'd2', date: '2026-12-19', time: '20:15', merchant: 'SUSHIRO BUGIS', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 64.2, amountMine: null, note: '', category: '', suggested: '' },
+    { id: 'd3', date: '2026-12-18', time: '09:02', merchant: 'LAWSON SHIBUYA', method: 'Apple Pay', card: 'YouTrip', amountPaid: null, amountMine: null, note: 'Paid ¥1,280: enter the SGD amount in amount_paid', category: '', suggested: '' },
+  ];
+  const summary = {
+    ok: true, month: 'Dec 2026', today: '2026-12-20',
+    income: 1540, investments: 200, goals: 0, toBudget: 1340,
+    split: { savings: { pct: 0.5, amount: 670 }, food: { pct: 0.25, amount: 335 }, variable: { pct: 0.25, amount: 335 } },
+    variable: { budget: 335, committed: 311.08, other: 18.4, free: 5.52, warning: 'Recurring items take more than half of Variable' },
+    food: {
+      budget: 335, spent: 241.3, left: 93.7,
+      weeks: [
+        { week: 'W1', from: '2026-12-01', to: '2026-12-06', days: 6, allowance: 64.84, spent: 58.2, available: 64.84, left: 6.64 },
+        { week: 'W2', from: '2026-12-07', to: '2026-12-13', days: 7, allowance: 75.65, spent: 81.9, available: 82.29, left: 0.39 },
+        { week: 'W3', from: '2026-12-14', to: '2026-12-20', days: 7, allowance: 75.65, spent: 63.2, available: 76.04, left: 12.84 },
+      ],
+      thisWeek: { week: 'W3', left: 12.84, daysLeft: 1, perDay: 12.84 },
+    },
+    review: { count: review.length, amount: 71 },
+    saved: 769.22,
+    recent: [
+      { id: 'r1', date: '2026-12-20', merchant: 'KOPITIAM SQUARE', category: '', amount: 6.8, status: 'new', method: 'Apple Pay' },
+      { id: 'r2', date: '2026-12-19', merchant: 'NTUC FAIRPRICE', category: 'Groceries', amount: 23.45, status: 'confirmed', method: 'Apple Pay' },
+      { id: 'r3', date: '2026-12-19', merchant: 'PayLah', category: 'Drinks & Snacks', amount: 5.6, status: 'confirmed', method: 'PayLah' },
+      { id: 'r4', date: '2026-12-18', merchant: 'GRAB *RIDE', category: 'Transport', amount: 12.4, status: 'confirmed', method: 'Apple Pay' },
+    ],
+  };
+  return { cats, review, summary };
+})();
+
+async function demoApi(action, data) {
+  await new Promise((r) => setTimeout(r, 250));
+  if (action === 'categories') return { ok: true, categories: demo.cats };
+  if (action === 'summary') return { ...demo.summary, review: { ...demo.summary.review, count: demo.review.length } };
+  if (action === 'review') return { ok: true, items: demo.review.slice(), ranked: demo.cats };
+  if (action === 'update' || action === 'delete') {
+    demo.review = demo.review.filter((x) => x.id !== data.id);
+    return { ok: true };
+  }
+  if (action === 'log') return { ok: true, message: `Demo: would log ${fmt(parseFloat(data.amount))} as ${data.category}.` };
+  throw new Error('Unknown action');
+}
+
+// ------------------------------------------------------------------ start
+
+// Remove the opening animation once it has faded out (with a timer as a backstop).
+(() => {
+  const splash = document.querySelector('.splash');
+  if (!splash) return;
+  const done = () => splash.remove();
+  splash.addEventListener('animationend', (e) => { if (e.target === splash) done(); });
+  setTimeout(done, 2500);
+})();
+
+document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
+window.addEventListener('online', () => { if (state.tab === 'home') loadSummary(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.tab === 'home' && state.summary) loadSummary(); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+if (!store.demo && (!store.url || !store.token)) go('connect');
+else { go('home'); if (!store.demo) loadReview().then(() => { state.tab === 'home' && render(); }); }
+  </script>
+</body>
+</html>
