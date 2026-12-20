@@ -13,13 +13,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Budget">
-  <title>Budget</title>
+  <meta name="apple-mobile-web-app-title" content="Pockets">
+  <title>Pockets</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <style>
-/* Budget web app: iOS look using the system font and iOS system colours. */
+/* Pockets web app: iOS look using the system font and iOS system colours. */
 
 :root {
   /* Follows the phone's light/dark setting; the in-app button can pin one (see the meta tag in index.html). */
@@ -171,7 +171,9 @@ button, input { font: inherit; color: inherit; }
 }
 /* Visually 36px, but the tap area reaches 44px. */
 .icon-btn::after { content: ""; position: absolute; inset: -4px; }
-.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; display: block; }
+/* The theme button holds two icons in wrappers; centre the visible one exactly. */
+.theme-btn > span { place-items: center; }
 .icon-btn svg.stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .header .actions { display: flex; gap: 8px; }
 /* With buttons: they get their own row above the title, like an iOS navigation bar. */
@@ -374,12 +376,13 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 }
 
 /* Theme button: moon (switch to dark) while light is showing, sun (switch to light) while dark is showing. */
+.theme-btn .to-dark { display: grid; }
 .theme-btn .to-light { display: none; }
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .to-dark { display: none; }
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .to-light { display: inline; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .to-light { display: grid; }
 @media (prefers-color-scheme: dark) {
   :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .to-dark { display: none; }
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .to-light { display: inline; }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .to-light { display: grid; }
 }
   </style>
 </head>
@@ -404,7 +407,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
         <path d="M43 86 C 70 88, 95 101, 117 101 C 137 101, 150 94, 157 86" fill="none" stroke="#dc8a52" stroke-width="2.5" stroke-linecap="round"/>
       </g>
     </svg>
-    <span class="splash-name">Budget</span>
+    <span class="splash-name">Pockets</span>
   </div>
 
   <main id="app" aria-live="polite"></main>
@@ -428,7 +431,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
   <div class="toasts" role="region" aria-label="Notifications"></div>
   <div class="live sr-only" aria-live="polite"></div>
   <script>
-// Budget web app. Talks to the Apps Script endpoint; keeps the URL and token
+// Pockets web app. Talks to the Apps Script endpoint; keeps the URL and token
 // only in this device's localStorage. ?demo shows sample data with no connection.
 
 'use strict';
@@ -698,7 +701,7 @@ function header(title, subtitle, ...buttons) {
   return h('header', { class: 'header' + (buttons.length ? ' has-actions' : '') },
     buttons.length ? h('div', { class: 'topbar' },
       h('div', { class: 'brand' },
-        h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28' }), h('span', {}, 'Budget')),
+        h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28' }), h('span', {}, 'Pockets')),
       h('div', { class: 'actions' }, buttons)) : null,
     h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null));
 }
@@ -788,7 +791,7 @@ function Home() {
   // Recent
   if (s.recent.length) {
     wrap.append(h('div', { class: 'section-title' }, 'Recent'), h('div', { class: 'list' },
-      s.recent.map((t) => h('div', { class: 'row' },
+      s.recent.slice(0, 5).map((t) => h('div', { class: 'row' },
         h('div', { class: 'label' },
           h('div', { class: 'merchant' }, t.status === 'new' ? h('span', { class: 'dot' }) : null, t.merchant || t.method),
           h('small', {}, [t.category || 'Needs a category', fmtDay(t.date)].join(' · '))),
@@ -956,7 +959,7 @@ function Connect() {
   const save = h('button', { class: 'btn', type: 'submit' }, 'Connect');
   const form = h('form', { novalidate: true },
     h('img', { class: 'logo', src: './icons/icon-192.png', alt: '', width: '72', height: '72' }),
-    header('Budget', 'Connect to your Google Sheet'),
+    header('Pockets', 'Connect to your Google Sheet'),
     h('p', { class: 'help' }, 'Paste the web app URL and the token from Finance → Show Shortcut token. They stay on this phone.'),
     field('URL', url),
     field('Token', token),
@@ -1055,6 +1058,8 @@ const demo = (() => {
       { id: 'r2', date: '2026-12-19', merchant: 'NTUC FAIRPRICE', category: 'Groceries', amount: 23.45, status: 'confirmed', method: 'Apple Pay' },
       { id: 'r3', date: '2026-12-19', merchant: 'PayLah', category: 'Drinks & Snacks', amount: 5.6, status: 'confirmed', method: 'PayLah' },
       { id: 'r4', date: '2026-12-18', merchant: 'GRAB *RIDE', category: 'Transport', amount: 12.4, status: 'confirmed', method: 'Apple Pay' },
+      { id: 'r5', date: '2026-12-17', merchant: 'PAPA FAMILY PTE. LTD.', category: 'Meals', amount: 6.7, status: 'confirmed', method: 'PayLah' },
+      { id: 'r6', date: '2026-12-16', merchant: 'SHOPEE', category: 'Shopping', amount: 18.4, status: 'confirmed', method: 'Card' },
     ],
   };
   return { cats, review, summary };

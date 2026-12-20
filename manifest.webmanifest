@@ -1,6 +1,6 @@
 {
-  "name": "Budget",
-  "short_name": "Budget",
+  "name": "Pockets",
+  "short_name": "Pockets",
   "description": "Personal budget and spend tracker",
   "start_url": "./",
   "scope": "./",
