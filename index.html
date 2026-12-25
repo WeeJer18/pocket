@@ -199,6 +199,7 @@ button, input { font: inherit; color: inherit; }
   content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--separator);
 }
 .row .label { flex: 1; min-width: 0; }
+button.row .merchant { display: block; }
 .row .label small { display: block; color: var(--secondary); font-size: 13px; margin-top: 2px; }
 .row .value { color: var(--secondary); white-space: nowrap; }
 .row.total .label, .row.total .value { font-weight: 600; color: var(--label); }
@@ -291,6 +292,29 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 @supports (color: light-dark(white, black)) {
   .segmented button[aria-pressed="true"] { background: light-dark(#ffffff, #636366); }
 }
+
+/* Edit sheet: a native modal dialog that sits at the bottom of the screen, like an iOS sheet. */
+.sheet {
+  width: 100%; max-width: 560px; max-height: calc(100dvh - var(--safe-top) - 24px);
+  margin: auto auto 0; padding: 20px 16px calc(var(--safe-bottom) + 20px);
+  border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--label);
+}
+/* Keep scrolling inside the sheet instead of moving the page behind it. */
+.sheet:modal { overscroll-behavior: contain; }
+.sheet::backdrop { background: rgba(0, 0, 0, 0.4); overflow: hidden; overscroll-behavior: contain; }
+.sheet h1 { font-size: 22px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.sheet-head p { margin: 2px 0 0; color: var(--secondary); font-size: 13px; }
+.sheet .icon-btn { flex-shrink: 0; color: var(--secondary); }
+.sheet .help { margin: 12px 0; }
+.sheet fieldset.group > legend { margin: 8px 0 0; }
+.sheet .chips { margin-top: 8px; }
+.field input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+.field input::-webkit-date-and-time-value { text-align: right; }
+.link-btn { display: block; width: 100%; border: 0; background: none; color: var(--tint); font-size: 15px; padding: 10px; margin-top: 8px; cursor: pointer; }
+.plan { background: var(--fill); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; text-align: center; }
+.plan .big { font-size: 30px; font-weight: 700; }
+.plan .sub { color: var(--secondary); font-size: 14px; margin-top: 2px; }
 
 /* Empty and status states */
 .empty { text-align: center; color: var(--secondary); padding: 48px 24px; }
@@ -453,7 +477,7 @@ const store = {
   },
   setDemo(on) { on ? localStorage.setItem('ft.demo', '1') : localStorage.removeItem('ft.demo'); },
   clear() {
-    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.categories']
+    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.edits', 'ft.categories']
       .forEach((k) => localStorage.removeItem(k));
   },
   list(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
@@ -463,6 +487,9 @@ const store = {
   // Queued spends your sheet refused (e.g. an unknown category); shown in Settings to retry or discard.
   get failed() { return this.list('ft.failed'); },
   set failed(q) { localStorage.setItem('ft.failed', JSON.stringify(q)); },
+  // Confirms, edits and deletes on their way to the sheet: [{action, id, name, ...}], oldest first.
+  get edits() { return this.list('ft.edits'); },
+  set edits(q) { localStorage.setItem('ft.edits', JSON.stringify(q)); },
   // Last category list, so Add works offline.
   get categories() { const c = this.list('ft.categories'); return c.length ? c : null; },
   set categories(c) { localStorage.setItem('ft.categories', JSON.stringify(c)); },
@@ -491,7 +518,8 @@ async function api(action, data = {}) {
   try { body = JSON.parse(text); } catch {
     throw new Error('The web app URL did not return data. Check it ends in /exec and has no /u/0/ in it.');
   }
-  if (!body.ok) throw new Error(body.error || 'Something went wrong.');
+  // refused: the sheet itself said no, so sending the same thing again won't help.
+  if (!body.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { refused: true });
   return body;
 }
 
@@ -514,6 +542,46 @@ async function flushQueue() {
     }
     queue = queue.slice(1);
     store.queue = queue;
+  }
+}
+
+/**
+ * Saves a confirm, edit or delete in the background, so the screen doesn't wait for Google.
+ * It's kept on the phone until the sheet has it; sending the same one twice does no harm.
+ */
+function queueEdit(action, name, data) {
+  store.edits = [...store.edits, { action, name, ...data }];
+  return flushEdits();
+}
+
+let sendingEdits = null;
+
+/** Sends waiting edits one at a time. Calls while it's already sending share the same run. */
+function flushEdits() {
+  sendingEdits ??= sendEdits().finally(() => { sendingEdits = null; });
+  return sendingEdits;
+}
+
+async function sendEdits() {
+  while (store.edits.length) {
+    const { action, name, ...data } = store.edits[0];
+    let refused = '';
+    try {
+      await api(action, data);
+    } catch (err) {
+      if (!err.refused) return;   // no connection or a Google hiccup: kept for next time
+      // A delete that's sent twice finds nothing the second time, which is fine.
+      if (!(action === 'delete' && /no longer exists/.test(err.message))) refused = err.message;
+    }
+    store.edits = store.edits.slice(1);
+    if (refused) {
+      handled.delete(data.id);
+      reviewCards.delete(data.id);
+      toast(`${name} wasn't saved: ${refused}`, 8000);
+      loadReview();
+    } else {
+      handled.set(data.id, Date.now());
+    }
   }
 }
 
@@ -744,7 +812,10 @@ function render(toTop = false) {
   });
   document.querySelector('.tabbar').hidden = state.tab === 'connect';
   const app = document.getElementById('app');
+  const focused = document.activeElement;
   app.replaceChildren(({ home: Home, review: Review, add: Add, connect: Connect, settings: Settings })[state.tab]());
+  // A reused element (a review card you're filling in) loses focus when it's put back.
+  if (app.contains(focused) && focused !== document.activeElement) focused.focus({ preventScroll: true });
   if (toTop) window.scrollTo(0, 0);
 }
 
@@ -860,11 +931,17 @@ function Home() {
   // Recent
   if (s.recent.length) {
     wrap.append(h('div', { class: 'section-title' }, 'Recent'), h('div', { class: 'list' },
-      s.recent.slice(0, 5).map((t) => h('div', { class: 'row' },
-        h('div', { class: 'label' },
-          h('div', { class: 'merchant' }, t.status === 'new' ? h('span', { class: 'dot' }) : null, t.merchant || t.method),
-          h('small', {}, [t.category || 'Needs a category', fmtDay(t.date)].join(' · '))),
-        h('div', { class: 'value num' }, t.amount == null ? '—' : fmt(t.amount))))));
+      s.recent.slice(0, 5).map((t) => {
+        const cells = [
+          h('span', { class: 'label' },
+            h('span', { class: 'merchant' }, t.status === 'new' ? h('span', { class: 'dot' }) : null, t.merchant || t.method),
+            h('small', {}, [t.category || 'Needs a category', fmtDay(t.date), t.split ? 'Paid monthly' : ''].filter(Boolean).join(' · '))),
+          h('span', { class: 'value num' }, t.amount == null ? '—' : fmt(t.split ? t.amountPaid : t.amount))];
+        // Before the sheet's script is updated it doesn't send amountPaid, so there's nothing safe to edit.
+        return 'amountPaid' in t
+          ? h('button', { class: 'row', type: 'button', onclick: () => openEditor(t) }, cells, h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'))
+          : h('div', { class: 'row' }, cells);
+      })));
   }
   return wrap;
 }
@@ -880,6 +957,12 @@ function row(label, value, small, cls) {
     h('div', { class: 'value num' }, value));
 }
 
+/*
+ * Review cards on screen, by spend id. A refresh reuses the card for a spend that hasn't changed,
+ * so the category and share you've picked but not confirmed yet are kept.
+ */
+const reviewCards = new Map();
+
 function Review() {
   const wrap = h('div', {}, header('Review', 'Confirm categories and your share'));
   const r = state.review;
@@ -893,7 +976,11 @@ function Review() {
     wrap.append(h('div', { class: 'empty', tabindex: '-1' }, h('div', { class: 'tick' }, '✓'), h('div', {}, 'All caught up.')));
     return wrap;
   }
-  r.items.forEach((item) => wrap.append(ReviewCard(item, r.ranked)));
+  r.items.forEach((item) => {
+    const data = JSON.stringify(item);
+    if (reviewCards.get(item.id)?.data !== data) reviewCards.set(item.id, { data, el: ReviewCard(item, r.ranked) });
+    wrap.append(reviewCards.get(item.id).el);
+  });
   return wrap;
 }
 
@@ -920,31 +1007,38 @@ function ReviewCard(item, ranked) {
     error,
     h('div', { class: 'actions-row' },
       h('button', { class: 'btn danger', type: 'button', 'aria-label': `Delete ${name}`, onclick: () => remove() }, 'Delete'),
-      confirm));
+      confirm),
+    h('button', { class: 'link-btn', type: 'button', 'aria-label': `Pay ${name} monthly`, onclick: () => {
+      const total = readAmount(mineInput.value) || (foreign ? readAmount(paidInput.value) : item.amountPaid);
+      if (!(total > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD first, like 12.50.'); }
+      error.show('');
+      openInstalment({ ...item, category }, total, leave);
+    } }, 'Pay monthly…'));
 
-  card.addEventListener('submit', async (e) => {
+  card.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!category) return error.show('Pick a category.');
     if (foreign && !(readAmount(paidInput.value) > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD, like 12.50.'); }
     if (mineInput.value.trim() && readAmount(mineInput.value) === null) { mineInput.focus(); return error.show('Your share should be an amount, like 15.00.'); }
     error.show('');
-    confirm.disabled = true;
-    try {
-      const data = { id: item.id, category, amountMine: mineInput.value.trim() };
-      if (foreign) data.amountPaid = paidInput.value;
-      await api('update', data);
-      leave();
-    } catch (err) { error.show(err.message); confirm.disabled = false; }
+    confirm.disabled = true;   // a second tap while the card fades out does nothing
+    const data = { id: item.id, category, amountMine: mineInput.value.trim() };
+    if (foreign) data.amountPaid = paidInput.value;
+    queueEdit('update', name, data);
+    leave();
   });
   [paidInput, mineInput].forEach((i) => i.addEventListener('input', () => error.show('')));
 
-  async function remove() {
+  function remove() {
     if (!window.confirm(`Delete ${item.merchant || 'this spend'}? This can't be undone.`)) return;
-    try { await api('delete', { id: item.id }); leave(); } catch (err) { error.show(err.message); }
+    queueEdit('delete', name, { id: item.id });
+    leave();
   }
 
   function leave() {
     card.classList.add('leaving');
+    handled.set(item.id, Date.now());
+    reviewCards.delete(item.id);
     state.review.items = state.review.items.filter((x) => x.id !== item.id);
     setBadge(state.review.items.length);
     // Keep Home's count in step, so it doesn't show the old number on the way back.
@@ -958,6 +1052,200 @@ function ReviewCard(item, ranked) {
   }
 
   return card;
+}
+
+// Spends confirmed, edited or deleted here, and when: a review list requested before that still includes them.
+const handled = new Map();
+
+/** Category names to offer: the list from your sheet, else the last saved one, else the defaults. */
+const knownCategories = () => state.categories || store.categories || DEFAULT_CATEGORIES;
+
+/** Opens an empty bottom sheet; the caller fills it. It lives outside #app, so refreshes never touch it. */
+function openSheet() {
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title' });
+  dialog.addEventListener('close', () => dialog.remove());
+  // Tap outside to close. Both press and release must be outside, so a drag out of a field doesn't close it.
+  const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientY < r.top || e.clientX < r.left || e.clientX > r.right; };
+  let pressed = false;
+  dialog.addEventListener('pointerdown', (e) => { pressed = e.target === dialog && outside(e); });
+  dialog.addEventListener('click', (e) => { if (pressed && e.target === dialog && outside(e)) dialog.close(); });
+  document.body.append(dialog);
+  return dialog;
+}
+
+function sheetHead(dialog, title, subtitle) {
+  return h('div', { class: 'sheet-head' },
+    h('div', {}, h('h1', { id: 'sheet-title', tabindex: '-1', autofocus: true }, title), subtitle ? h('p', {}, subtitle) : null),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕'));
+}
+
+/** After a change: note it and fetch fresh numbers. */
+function refreshAfter(id) {
+  handled.set(id, Date.now());
+  loadSummary();
+  loadReview();
+}
+
+/** Edit a recent spend: category, amount paid, your share; delete it; or turn it into monthly payments. */
+function openEditor(item) {
+  const dialog = openSheet();
+  const name = item.merchant || item.method;
+  const head = sheetHead(dialog, name, [fmtDay(item.date), item.time, item.card || item.method].filter(Boolean).join(' · '));
+  if (item.split) {
+    dialog.append(head, h('p', { class: 'help' }, item.note),
+      h('p', { class: 'help' }, 'To change the monthly amount or end date, edit this item in the Recurring tab of your sheet.'));
+    dialog.showModal();
+    return;
+  }
+
+  let category = item.category || '';
+  const recurring = item.source === 'recurring';
+  const text = (n) => (n == null ? '' : Number(n).toFixed(2));
+  const paid = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00', value: text(item.amountPaid) });
+  const mine = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Same as paid', value: text(item.amountMine) });
+  const error = errorLine();
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Save');
+  [paid, mine].forEach((i) => i.addEventListener('input', () => error.show('')));
+
+  /** Shows the change at once, sends it in the background, then fetches the new totals. */
+  const apply = (action, data, message) => {
+    if (state.summary) {
+      if (action === 'delete') state.summary.recent = state.summary.recent.filter((t) => t.id !== item.id);
+      else {
+        const t = state.summary.recent.find((x) => x.id === item.id);
+        if (t) {
+          Object.assign(t, data, data.amountMine === '' ? { amountMine: null } : {});
+          t.amount = t.amountMine ?? t.amountPaid;
+          if (t.category) t.status = 'confirmed';
+        }
+      }
+    }
+    dialog.close();
+    if (state.tab === 'home') render();
+    toast(navigator.onLine ? message : 'Offline: kept on this phone and will send when you\'re back online.');
+    queueEdit(action, name, { id: item.id, ...data });
+    refreshAfter(item.id);
+  };
+
+  /** Checks both amounts; returns {paid, mine} (mine null when blank), or null after showing what's wrong. */
+  const amounts = () => {
+    const p = readAmount(paid.value), m = readAmount(mine.value);
+    if (!(p > 0)) { paid.focus(); error.show('Enter the amount paid in SGD, like 12.50.'); return null; }
+    if (mine.value.trim() && m === null) { mine.focus(); error.show('Your share should be an amount, like 15.00.'); return null; }
+    return { paid: p, mine: m };
+  };
+
+  const form = h('form', { novalidate: true }, head,
+    recurring ? h('p', { class: 'help' }, 'This is a recurring item. Changes here are for this month\'s entry only; Committed uses the amount in your Recurring tab.') : null,
+    group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); })),
+    field('Paid', paid),
+    field('Your share', mine),
+    error,
+    h('div', { class: 'actions-row' },
+      h('button', { class: 'btn danger', type: 'button', onclick: () => {
+        if (confirm(`Delete ${name}? This can't be undone.`)) apply('delete', {}, 'Deleted.');
+      } }, 'Delete'),
+      save),
+    recurring ? null : h('button', { class: 'link-btn', type: 'button', onclick: () => {
+      const a = amounts();
+      if (!a) return;
+      dialog.close();
+      openInstalment({ ...item, category }, a.mine || a.paid, refreshAfter);
+    } }, 'Pay monthly…'));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const a = amounts();
+    if (!a) return;
+    // Send only what you changed.
+    const data = {};
+    if (category !== item.category) data.category = category;
+    if (a.paid !== item.amountPaid) data.amountPaid = a.paid;
+    if (a.mine !== item.amountMine) data.amountMine = a.mine === null ? '' : a.mine;
+    if (!Object.keys(data).length) return dialog.close();
+    apply('update', data, 'Saved.');
+  });
+  dialog.append(form);
+  dialog.showModal();
+}
+
+const saveError = (err) => (isNetworkError(err) ? 'You\'re offline, so nothing was changed. Try again when you\'re connected.' : err.message);
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoDate = (y, m, d) => `${y}-${pad2(m)}-${pad2(Math.min(d, new Date(y, m, 0).getDate()))}`;
+
+/** Same rule as instalmentPlan in Logic.gs (which has the final say): change both together. */
+function instalmentPlan(total, first, until) {
+  if (!first || !until) return { error: 'Choose both dates to see the monthly amount.' };
+  const [fy, fm, day] = first.split('-').map(Number), [uy, um, ud] = until.split('-').map(Number);
+  const lastDue = Math.min(day, new Date(uy, um, 0).getDate());
+  const count = (uy - fy) * 12 + um - fm + (lastDue <= ud ? 1 : 0);
+  if (count < 2) return { error: 'Choose a later date: that leaves fewer than 2 payments.' };
+  if (count > 120) return { error: 'Choose a date within 10 years.' };
+  const last = fy * 12 + fm - 1 + count - 1;
+  return { count, monthly: Math.round(total / count * 100) / 100, end: isoDate(Math.floor(last / 12), last % 12 + 1, day) };
+}
+
+/** Turns a purchase into monthly payments, with a live preview of the amount. */
+function openInstalment(item, total, onDone) {
+  const dialog = openSheet();
+  const name = item.merchant || item.method;
+  let category = item.category || '';
+  const now = new Date(), thisMonth = [now.getFullYear(), now.getMonth() + 1];
+  // Default: the purchase date, or the same day this month if it was bought earlier. 12 payments to start with.
+  const [by, bm, bd] = item.date.split('-').map(Number);
+  const [y, m] = by * 12 + bm < thisMonth[0] * 12 + thisMonth[1] ? thisMonth : [by, bm];
+  const end = y * 12 + m - 1 + 11;
+  const label = h('input', { type: 'text', autocomplete: 'off', value: name });
+  const first = h('input', { type: 'date', min: isoDate(...thisMonth, 1), value: isoDate(y, m, bd) });
+  const until = h('input', { type: 'date', value: isoDate(Math.floor(end / 12), end % 12 + 1, bd) });
+  const preview = h('div', { class: 'plan', role: 'status' });
+  const error = errorLine();
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Set up');
+
+  const longDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+  const update = () => {
+    error.show('');
+    const p = instalmentPlan(total, first.value, until.value);
+    save.disabled = !!p.error;
+    if (p.error) return preview.replaceChildren(h('div', { class: 'sub' }, p.error));
+    const sum = Math.round(p.monthly * p.count * 100) / 100;
+    preview.replaceChildren(...[
+      h('div', { class: 'big num' }, `${fmt(p.monthly)} a month`),
+      h('div', { class: 'sub' }, `${p.count} payments · last one ${longDay(p.end)}`),
+      sum !== total ? h('div', { class: 'sub' }, `Rounded to the cent, adds up to ${fmt(sum)}`) : null].filter(Boolean));
+  };
+  [first, until].forEach((i) => i.addEventListener('input', update));
+
+  const form = h('form', { novalidate: true },
+    sheetHead(dialog, 'Pay monthly', `${name} · ${fmt(total)}`),
+    group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); })),
+    field('Name', label),
+    field('First payment', first),
+    field('Pay until', until),
+    preview,
+    h('p', { class: 'help' }, 'The monthly amount is added to Committed. The full price stops counting as a spend.'),
+    error,
+    h('div', { class: 'actions-row' },
+      h('button', { class: 'btn secondary', type: 'button', onclick: () => dialog.close() }, 'Cancel'), save));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!category) return error.show('Pick a category.');
+    save.disabled = true;
+    try {
+      const r = await api('instalment', { id: item.id, category, total, first: first.value, until: until.value, name: label.value.trim() });
+      dialog.close();
+      toast(`${r.name}: ${fmt(r.monthly)} a month, ${r.count} payments.`);
+      onDone(item.id);
+    } catch (err) {
+      error.show(/^Unknown action/.test(err.message) ? 'Your sheet\'s script needs updating before this works.' : saveError(err));
+      save.disabled = false;
+    }
+  });
+  update();
+  dialog.append(form);
+  dialog.showModal();
 }
 
 // Cards that can be picked when paying by card (stored in the sheet's card column).
@@ -997,7 +1285,7 @@ function Add() {
   const note = h('p', { class: 'help', hidden: true }, 'Showing your last saved categories; your sheet couldn\'t be reached.');
   const fillChips = (names) => chips.replaceChildren(
     categoryChips(names, category, (name) => { category = name; error.show(''); }));
-  fillChips(state.categories || store.categories || DEFAULT_CATEGORIES);
+  fillChips(knownCategories());
   if (!state.categories) {
     api('categories')
       .then((r) => { state.categories = r.categories; store.categories = r.categories; fillChips(r.categories); })
@@ -1089,7 +1377,7 @@ function Settings() {
         } }, 'Discard')))))] : [];
   return h('div', {}, header('Settings', store.demo ? 'Demo mode' : 'Connected to your sheet'),
     h('div', { class: 'list' },
-      row('Spends waiting to send', String(store.queue.length)),
+      row('Waiting to send', String(store.queue.length + store.edits.length)),
       h('button', { class: 'row', type: 'button', onclick: () => go('connect') },
         h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), h('span', { class: 'chevron' }, '›'))),
     ...failedList,
@@ -1106,10 +1394,11 @@ function takeFailed(clientId) {
 }
 
 function disconnect() {
-  const unsent = store.queue.length + store.failed.length;
-  const warning = unsent ? `\n\n${unsent === 1 ? '1 spend on this phone hasn\'t' : unsent + ' spends on this phone haven\'t'} reached your sheet and will be lost.` : '';
+  const unsent = store.queue.length + store.failed.length + store.edits.length;
+  const warning = unsent ? `\n\n${unsent === 1 ? '1 change on this phone hasn\'t' : unsent + ' changes on this phone haven\'t'} reached your sheet and will be lost.` : '';
   if (!confirm('Remove the URL and token from this phone?' + warning)) return;
   store.clear();
+  reviewCards.clear();
   Object.assign(state, { summary: null, review: null, categories: null, offline: false, error: '', reviewError: '' });
   setBadge(0);
   go('connect');
@@ -1117,20 +1406,26 @@ function disconnect() {
 
 // ------------------------------------------------------------------ loading
 
+let summaryRun = 0;
+
 async function loadSummary() {
+  const run = ++summaryRun;
   if (!state.summary) {
     try { state.summary = JSON.parse(localStorage.getItem('ft.summary') || 'null'); } catch { /* ignore */ }
     if (state.summary && state.tab === 'home') render();
   }
   try {
     await flushQueue();
+    await flushEdits();   // so the totals include what you just changed
     const s = await api('summary');
+    if (run !== summaryRun) return;   // a newer refresh is on its way
     state.summary = s;
     state.offline = false;
     state.error = '';
     if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
     setBadge(s.review.count);
   } catch (err) {
+    if (run !== summaryRun) return;
     if (isNetworkError(err)) {
       state.offline = !!state.summary;
       state.error = state.summary ? '' : 'You\'re offline. Your numbers will show once you\'re connected.';
@@ -1143,15 +1438,24 @@ async function loadSummary() {
 }
 
 async function loadReview() {
+  const started = Date.now();
+  const shown = (r) => JSON.stringify([r && r.items, state.reviewError]);
+  const before = shown(state.review);
   try {
-    state.review = await api('review');
+    const r = await api('review');
+    // Leave out spends you dealt with while this list was on its way.
+    const waiting = new Set(store.edits.map((e) => e.id));
+    r.items = r.items.filter((x) => !waiting.has(x.id) && !(handled.get(x.id) >= started));
+    state.review = r;
+    if (r.ranked.length) store.categories = r.ranked;
     state.reviewError = '';
     setBadge(state.review.items.length);
   } catch (err) {
     // Keep what was already shown (or nothing), never a false "All caught up".
     state.reviewError = isNetworkError(err) ? 'You\'re offline. Try again when you\'re connected.' : err.message;
   }
-  if (state.tab === 'review') render();
+  // Nothing new: leave the screen alone, so whatever you're typing or tapping isn't interrupted.
+  if (state.tab === 'review' && shown(state.review) !== before) render();
 }
 
 // ------------------------------------------------------------------ demo data
@@ -1188,6 +1492,7 @@ const demo = (() => {
       { id: 'r6', date: '2026-12-16', merchant: 'SHOPEE', category: 'Shopping', amount: 18.4, status: 'confirmed', method: 'Card' },
     ],
   };
+  summary.recent.forEach((t) => Object.assign(t, { time: '', card: '', source: 'app', note: '', split: false, amountPaid: t.amount, amountMine: null }));
   return { cats, review, summary };
 })();
 
@@ -1196,6 +1501,22 @@ async function demoApi(action, data) {
   if (action === 'categories') return { ok: true, categories: demo.cats };
   if (action === 'summary') return { ...demo.summary, review: { ...demo.summary.review, count: demo.review.length } };
   if (action === 'review') return { ok: true, items: demo.review.slice(), ranked: demo.cats };
+  const recent = demo.summary.recent.find((x) => x.id === data.id);
+  if (action === 'instalment') {
+    const p = instalmentPlan(data.total, data.first, data.until);
+    if (recent) Object.assign(recent, { split: true, amount: 0, category: data.category, status: 'confirmed',
+      note: `Paid monthly: ${p.count} x ${fmt(p.monthly)}` });
+    demo.review = demo.review.filter((x) => x.id !== data.id);
+    return { ok: true, name: data.name, count: p.count, monthly: p.monthly };
+  }
+  if (recent && action === 'delete') demo.summary.recent = demo.summary.recent.filter((x) => x !== recent);
+  if (recent && action === 'update') {
+    if (data.category !== undefined) recent.category = data.category;
+    if (data.amountPaid !== undefined) recent.amountPaid = data.amountPaid;
+    if (data.amountMine !== undefined) recent.amountMine = data.amountMine === '' ? null : data.amountMine;
+    recent.amount = recent.amountMine ?? recent.amountPaid;
+    if (recent.category) recent.status = 'confirmed';
+  }
   if (action === 'update' || action === 'delete') {
     demo.review = demo.review.filter((x) => x.id !== data.id);
     return { ok: true };
@@ -1216,8 +1537,11 @@ async function demoApi(action, data) {
 })();
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
-window.addEventListener('online', () => { if (state.tab === 'home') loadSummary(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && state.tab === 'home' && state.summary) loadSummary(); });
+window.addEventListener('online', () => { if (state.tab === 'home') loadSummary(); else flushEdits(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (state.tab === 'home' && state.summary) loadSummary(); else flushEdits();
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
