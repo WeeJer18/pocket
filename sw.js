@@ -1,5 +1,5 @@
 // Caches the app's own files so it opens offline. Data requests to Google are never cached.
-const CACHE = 'pockets-v8';
+const CACHE = 'pockets-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -13,11 +13,18 @@ self.addEventListener('activate', (event) => {
     .then(() => self.clients.claim()));
 });
 
-// Network first for the app's files (so updates show up), cache when offline.
+// Network first for the app's files, so updates show up. On a slow or missing connection the saved copy opens
+// instead, and the new one is kept for next time.
+const PATIENCE = 2000;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  event.respondWith(fetch(req)
-    .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })
-    .catch(() => caches.match(req, { ignoreSearch: true })));
+  const saved = () => caches.match(req, { ignoreSearch: true });
+  const fresh = fetch(req).then((res) => ({ res, copy: res.ok ? res.clone() : null }));
+  event.waitUntil(fresh.then(({ copy }) => copy && caches.open(CACHE).then((c) => c.put(req, copy))).catch(() => {}));
+  // An error page never replaces a working saved copy.
+  const answer = fresh.then(async ({ res }) => (res.ok ? res : (await saved()) || res));
+  const late = new Promise((done) => setTimeout(done, PATIENCE)).then(saved).then((hit) => hit || answer);
+  event.respondWith(Promise.race([answer, late]).catch(async () => (await saved()) || Response.error()));
 });

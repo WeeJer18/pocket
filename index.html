@@ -36,7 +36,7 @@
   --fill-d: rgba(118, 118, 128, 0.24);
   --label-l: #000000;
   --label-d: #ffffff;
-  --secondary-l: rgba(60, 60, 67, 0.6);
+  --secondary-l: rgba(60, 60, 67, 0.76);   /* a little darker than Apple's, so small text is easy to read */
   --secondary-d: rgba(235, 235, 245, 0.6);
   --separator-l: rgba(60, 60, 67, 0.18);
   --separator-d: rgba(84, 84, 88, 0.6);
@@ -48,6 +48,11 @@
   --orange-d: #ff9f0a;
   --red-l: #ff3b30;
   --red-d: #ff453a;
+  /* The same colours for words, dark enough to read on white. */
+  --orange-text-l: #b25000;
+  --orange-text-d: #ff9f0a;
+  --red-text-l: #d70015;
+  --red-text-d: #ff453a;
   --savings-l: #1e9fd6;
   --savings-d: #3cb4e6;
   --ring-track-l: rgba(120, 120, 128, 0.16);
@@ -81,6 +86,8 @@
     --green: light-dark(var(--green-l), var(--green-d));
     --orange: light-dark(var(--orange-l), var(--orange-d));
     --red: light-dark(var(--red-l), var(--red-d));
+    --orange-text: light-dark(var(--orange-text-l), var(--orange-text-d));
+    --red-text: light-dark(var(--red-text-l), var(--red-text-d));
     --savings: light-dark(var(--savings-l), var(--savings-d));
     --ring-track: light-dark(var(--ring-track-l), var(--ring-track-d));
     --bar: light-dark(var(--bar-l), var(--bar-d));
@@ -99,6 +106,8 @@
     --green: var(--green-l);
     --orange: var(--orange-l);
     --red: var(--red-l);
+    --orange-text: var(--orange-text-l);
+    --red-text: var(--red-text-l);
     --savings: var(--savings-l);
     --ring-track: var(--ring-track-l);
     --bar: var(--bar-l);
@@ -115,6 +124,8 @@
       --green: var(--green-d);
       --orange: var(--orange-d);
       --red: var(--red-d);
+      --orange-text: var(--orange-text-d);
+      --red-text: var(--red-text-d);
       --savings: var(--savings-d);
       --ring-track: var(--ring-track-d);
       --bar: var(--bar-d);
@@ -203,24 +214,22 @@ button.row .merchant { display: block; }
 .row .label small { display: block; color: var(--secondary); font-size: 13px; margin-top: 2px; }
 .row .value { color: var(--secondary); white-space: nowrap; }
 .row.total .label, .row.total .value { font-weight: 600; color: var(--label); }
-.row.warning { color: var(--orange); font-size: 15px; }
+.row.warning { color: var(--orange-text); font-size: 15px; }
 .row .merchant { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); margin-right: 6px; vertical-align: middle; }
 button.row { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
 .chevron { color: var(--secondary); opacity: 0.6; }
 
 /* Hero */
-.hero .eyebrow { font-size: 15px; color: var(--secondary); font-weight: 600; }
-.hero .big { font-size: 48px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 2px; }
-.hero .big.over { color: var(--red); }
-.hero .sub { color: var(--secondary); font-size: 15px; }
+.eyebrow { font-size: 15px; color: var(--secondary); font-weight: 600; }
 
 /* Rings */
 .rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-.ring .left.over { color: var(--red); }
+.rings .eyebrow { grid-column: 1 / -1; text-align: left; margin-bottom: 8px; }
+.ring .left.over { color: var(--red-text); }
 .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.ring-note { font-size: 12px; color: var(--secondary); margin-top: 2px; }
-.ring-note.cut { color: var(--orange); font-weight: 600; }
+.rings-help { grid-column: 1 / -1; margin: 8px 0 0; color: var(--secondary); font-size: 15px; text-align: center; }
+.title-warning { margin: 0 12px 0 12px; color: var(--orange-text); text-transform: none; letter-spacing: normal; text-align: right; }
 .ring-graphic { position: relative; display: block; width: 84px; margin: 0 auto 8px; }
 .ring svg { width: 84px; height: 84px; display: block; transform: rotate(-90deg); }
 .ring svg.ring-icon {
@@ -231,6 +240,12 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .ring .bar { transition: stroke-dasharray 0.6s ease; }
 .ring .name { font-size: 13px; color: var(--secondary); }
 .ring .left { font-size: 15px; font-weight: 600; }
+
+/* Small phones: smaller rings, so the amounts still fit side by side. */
+@media (max-width: 359px) {
+  .rings { gap: 4px; }
+  .ring-graphic, .ring svg { width: 72px; height: 72px; }
+}
 
 /* Review cards */
 .review-card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
@@ -264,11 +279,14 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .review-card fieldset.group > legend { margin: 0; }
 .review-card .chips { margin-top: 8px; }
 
-.error { color: var(--red); font-size: 15px; margin: 0 4px 12px; }
-.banner.error-banner { color: var(--red); }
+.error { color: var(--red-text); font-size: 15px; margin: 0 4px 12px; }
+.banner.error-banner { color: var(--red-text); }
+/* An error sits right under the field it's about. */
+.field + .error { margin: -4px 12px 12px; }
+.amount-input + .error { text-align: center; margin: 0 0 8px; }
 .help { color: var(--secondary); font-size: 15px; margin: 0 4px 16px; }
 .actions-row.spaced { margin-top: 24px; }
-.field input::placeholder { color: var(--secondary); opacity: 0.7; }
+.field input::placeholder { color: var(--secondary); opacity: 1; }
 
 .actions-row { display: flex; gap: 10px; }
 .btn {
@@ -276,7 +294,8 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
   background: var(--tint); color: #fff;
 }
 .btn.secondary { background: var(--fill); color: var(--tint); }
-.btn.danger { flex: 0 0 auto; background: none; color: var(--red); font-weight: 400; }
+.btn.danger { flex: 0 0 auto; background: none; color: var(--red-text); font-weight: 400; }
+.btn.leave { color: var(--red-text); }
 .btn:disabled { opacity: 0.4; cursor: default; }
 
 /* Add screen */
@@ -309,16 +328,55 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .sheet .help { margin: 12px 0; }
 .sheet fieldset.group > legend { margin: 8px 0 0; }
 .sheet .chips { margin-top: 8px; }
+.field.fixed { justify-content: space-between; min-height: 44px; background: none; }
+.field.fixed span:first-child { color: var(--secondary); font-size: 15px; }
 .field input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
 .field input::-webkit-date-and-time-value { text-align: right; }
 .link-btn { display: block; width: 100%; border: 0; background: none; color: var(--tint); font-size: 15px; padding: 10px; margin-top: 8px; cursor: pointer; }
+.field input[type="month"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+.section-title.with-action { display: flex; align-items: flex-end; justify-content: space-between; margin-right: 4px; }
+.text-btn { border: 0; background: none; color: var(--tint); font-size: 15px; text-transform: none; letter-spacing: 0; padding: 0 12px; margin-block: -12px; min-block-size: 44px; cursor: pointer; }
+.row.action { color: var(--tint); }
+.goal-bar { display: block; height: 6px; border-radius: 3px; background: var(--ring-track); margin-top: 8px; overflow: hidden; }
+.goal-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--savings); }
+.goal-note { color: var(--orange-text) !important; }
+.field-help { color: var(--secondary); font-size: 13px; margin: -6px 12px 12px; }
+.segmented + .field-help { margin-top: 8px; }
+.slider { padding: 8px 0 4px; }
+.slider-head { display: flex; justify-content: space-between; gap: 12px; }
+.slider-head label { font-weight: 600; }
+.slider-head span { color: var(--secondary); }
+.slider input { display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+/* Drawn here because browsers darken the track behind light colours. --at is how far along it is. */
+.slider input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color) var(--at), var(--ring-track) 0); }
+.slider input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color) var(--at), var(--ring-track) 0); }
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.slider input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.slider input:focus-visible { outline: 2px solid var(--tint); outline-offset: -4px; border-radius: 8px; }
+.sheet .list { background: var(--fill); }
+/* Total and buttons stay at the bottom of the sheet while the rest scrolls. */
+/* The scroll padding keeps a field you move to from hiding behind them. */
+.sheet:has(.sheet-foot) { padding-bottom: 0; scroll-padding-bottom: calc(var(--safe-bottom) + 130px); }
+.sheet-foot {
+  position: sticky; bottom: 0; z-index: 1; margin: 16px -16px 0; padding: 12px 16px calc(var(--safe-bottom) + 12px);
+  background: var(--card); border-top: 0.5px solid var(--separator);
+}
+.sheet .sheet-foot .actions-row { margin-top: 0; }
+.foot-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; margin-bottom: 10px; }
+.foot-total strong { font-size: 20px; }
+.foot-total span { color: var(--secondary); font-size: 14px; }
+.sheet .actions-row { margin-top: 16px; }
 .plan { background: var(--fill); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; text-align: center; }
 .plan .big { font-size: 30px; font-weight: 700; }
 .plan .sub { color: var(--secondary); font-size: 14px; margin-top: 2px; }
 
 /* Empty and status states */
 .empty { text-align: center; color: var(--secondary); padding: 48px 24px; }
-.empty .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; margin: 0 auto 12px; font-size: 30px; }
+.empty .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; margin: 0 auto 12px; font-size: 30px; animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+@keyframes pop { from { scale: 0.4; opacity: 0; } }
 .banner { background: var(--fill); color: var(--secondary); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
 .skeleton { height: 120px; border-radius: var(--radius); background: var(--card); margin-bottom: 16px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.5; } }
@@ -341,7 +399,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .tabbar button[aria-current="page"] { color: var(--tint); font-weight: 600; }
 .badge {
   position: absolute; top: -2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 9px; background: var(--red); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px;
+  border-radius: 9px; background: var(--red-text); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px;
 }
 
 /* Toasts: manual popovers in the top layer, placed above the tab bar. */
@@ -358,6 +416,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
   border: 0; background: none; color: rgba(255, 255, 255, 0.7); font-size: 15px; cursor: pointer;
   min-inline-size: var(--target-size); border-radius: 8px;
 }
+.toast-undo { border: 0; background: none; color: #64b5ff; font-weight: 600; min-inline-size: 60px; min-block-size: 44px; margin-block: -4px; border-radius: 8px; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
@@ -477,7 +536,7 @@ const store = {
   },
   setDemo(on) { on ? localStorage.setItem('ft.demo', '1') : localStorage.removeItem('ft.demo'); },
   clear() {
-    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.edits', 'ft.categories']
+    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.edits', 'ft.categories', 'ft.method', 'ft.card']
       .forEach((k) => localStorage.removeItem(k));
   },
   list(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
@@ -501,7 +560,7 @@ const DEFAULT_CATEGORIES = ['Meals', 'Groceries', 'Drinks & Snacks', 'Transport'
 
 if (new URLSearchParams(location.search).has('demo')) store.setDemo(true);
 
-const state = { tab: 'home', summary: null, review: null, categories: null, offline: false, error: '', reviewError: '' };
+const state = { tab: 'home', summary: null, review: null, categories: null, offline: false, error: '', reviewError: '', draft: null };
 
 // ------------------------------------------------------------------ API
 
@@ -518,72 +577,98 @@ async function api(action, data = {}) {
   try { body = JSON.parse(text); } catch {
     throw new Error('The web app URL did not return data. Check it ends in /exec and has no /u/0/ in it.');
   }
-  // refused: the sheet itself said no, so sending the same thing again won't help.
-  if (!body.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { refused: true });
+  // refused: the sheet itself said no, so sending the same thing again won't help. (retry: it was busy or had a hiccup.)
+  if (!body.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { refused: !body.retry });
   return body;
 }
 
 /** True when a request failed because there's no connection (not because the sheet said no). */
 const isNetworkError = (err) => err instanceof TypeError || !navigator.onLine;
 
-/**
- * Sends spends saved while offline, oldest first. A network problem stops and waits for next time;
- * a spend the sheet refuses is moved to Settings so it can't hold up the rest.
- */
-async function flushQueue() {
-  let queue = store.queue;
-  while (queue.length) {
-    try {
-      await api('log', queue[0]);
-    } catch (err) {
-      if (isNetworkError(err)) return;
-      store.failed = [...store.failed, { ...queue[0], error: err.message }];
-      toast(`A spend saved offline couldn't be sent: ${err.message} See Settings.`, 6000);
-    }
-    queue = queue.slice(1);
-    store.queue = queue;
-  }
+/** Runs `fn`; calls made while it's still going share that run. */
+function shared(fn) {
+  let running = null;
+  return () => (running ??= fn().finally(() => { running = null; }));
 }
+
+// After this many failures with a working connection, an item is treated as refused, so it can't hold up the rest.
+const MAX_TRIES = 5;
+const givesUp = (item, err) => err.refused || (!isNetworkError(err) && (item.tries || 0) + 1 >= MAX_TRIES);
+/** `list` with one more failed try on the item `same` finds. Being offline doesn't count. */
+const countTry = (list, same, err) => (isNetworkError(err) ? list : list.map((x) => (same(x) ? { ...x, tries: (x.tries || 0) + 1 } : x)));
+
+/**
+ * Sends spends saved while offline, oldest first. A connection problem stops and waits for next time;
+ * a spend the sheet refuses is moved to Settings. Always works on the stored list, so a spend added meanwhile is kept.
+ */
+const flushQueue = shared(async () => {
+  while (store.queue.length) {
+    const { tries, ...entry } = store.queue[0];
+    const same = (x) => x.clientId === entry.clientId;
+    try {
+      await api('log', entry);
+    } catch (err) {
+      if (!givesUp({ tries }, err)) { store.queue = countTry(store.queue, same, err); return; }
+      store.failed = [...store.failed, { ...entry, error: err.message }];
+      toast(`A spend saved offline couldn't be sent: ${err.message} See Settings.`, { ms: 6000 });
+    }
+    store.queue = store.queue.filter((x) => !same(x));
+  }
+});
 
 /**
  * Saves a confirm, edit or delete in the background, so the screen doesn't wait for Google.
  * It's kept on the phone until the sheet has it; sending the same one twice does no harm.
+ * With `held`, it isn't sent until released, so it can still be undone. Returns its key.
  */
-function queueEdit(action, name, data) {
-  store.edits = [...store.edits, { action, name, ...data }];
-  return flushEdits();
+function queueEdit(action, name, data, held = false) {
+  const key = stamp().clientId;
+  store.edits = [...store.edits, { key, action, name, ...data, ...(held && { held }) }];
+  if (!held) flushEdits();
+  return key;
 }
 
-let sendingEdits = null;
-
-/** Sends waiting edits one at a time. Calls while it's already sending share the same run. */
-function flushEdits() {
-  sendingEdits ??= sendEdits().finally(() => { sendingEdits = null; });
-  return sendingEdits;
+/** Sends held edits: the one with `key`, or all of them (leaving the screen or the app, or opening it again). */
+function releaseEdits(key) {
+  if (!store.edits.some((e) => e.held && (!key || e.key === key))) return;
+  store.edits = store.edits.map(({ held, ...e }) => (held && key && e.key !== key ? { ...e, held } : e));
+  if (!key) document.querySelectorAll('.toast.undo').forEach(closeToast);
+  flushEdits();
 }
 
-async function sendEdits() {
-  while (store.edits.length) {
-    const { action, name, ...data } = store.edits[0];
+/**
+ * Sends waiting edits one at a time. On Home, the last one also brings back the new totals, which saves a second trip.
+ * Resolves to those totals, or null.
+ */
+const flushEdits = shared(async () => {
+  let totals = null;
+  for (;;) {
+    const waiting = store.edits.filter((e) => !e.held);
+    if (!waiting.length) return totals;
+    const { key, tries, action, name, ...data } = waiting[0];
+    const same = (e) => e.key === key && e.id === data.id;
     let refused = '';
+    totals = null;
     try {
-      await api(action, data);
+      const last = waiting.length === 1 && state.tab === 'home';
+      totals = (await api(action, last ? { ...data, withSummary: true } : data)).summary || null;
     } catch (err) {
-      if (!err.refused) return;   // no connection or a Google hiccup: kept for next time
+      if (!givesUp({ tries }, err)) { store.edits = countTry(store.edits, same, err); return null; }
       // A delete that's sent twice finds nothing the second time, which is fine.
       if (!(action === 'delete' && /no longer exists/.test(err.message))) refused = err.message;
     }
-    store.edits = store.edits.slice(1);
+    const sent = store.edits.findIndex(same);
+    store.edits = store.edits.filter((e, i) => i !== sent);
     if (refused) {
       handled.delete(data.id);
       reviewCards.delete(data.id);
-      toast(`${name} wasn't saved: ${refused}`, 8000);
+      toast(`${name} wasn't saved: ${refused}`, { ms: 8000 });
       loadReview();
     } else {
       handled.set(data.id, Date.now());
     }
   }
-}
+});
 
 /** Date, time and a unique id for a new spend, taken on this phone when you tap Save. */
 function stamp() {
@@ -616,7 +701,7 @@ function h(tag, attrs = {}, ...children) {
     else if (k === 'html') el.innerHTML = v; // only used for our own static SVG
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) {
+  for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -628,16 +713,10 @@ function h(tag, attrs = {}, ...children) {
 const BRAND_LOGO = h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28', decoding: 'sync' });
 
 const ICONS = {
-  // Clockwise arrow, drawn as a stroke like SF Symbols' arrow.clockwise.
-  refresh: '<svg viewBox="0 0 24 24" class="stroke"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>',
-  // Outlined gear (Lucide "settings", ISC licence), same weight as the refresh arrow.
+  // Outlined gear (Lucide "settings", ISC licence), same weight as the theme icons.
   gear: '<svg viewBox="0 0 24 24" class="stroke"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
 
-/**
- * Short confirmation in a manual popover inside the Notifications region.
- * Only for non-critical results: errors are shown inline where they happened.
- */
 // ------------------------------------------------------------------ light / dark
 
 /*
@@ -683,13 +762,20 @@ function themeButton() {
       `<span class="to-light">${icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>')}<span class="sr-only">Switch to light mode</span></span>` });
 }
 
-function toast(text, ms = 4000) {
+/**
+ * Short confirmation in a manual popover inside the Notifications region.
+ * Only for non-critical results: errors are shown inline where they happened.
+ * `undo` adds an Undo button; `onClose` runs once the toast is gone, however it closed.
+ */
+function toast(text, { ms = 4000, undo, onClose } = {}) {
   const region = document.querySelector('.toasts');
   region.querySelectorAll('.toast').forEach(closeToast);
   const prior = document.activeElement;
-  const el = h('div', { class: 'toast', id: 'toast-' + Date.now() }, h('span', {}, text));
+  const el = h('div', { class: 'toast' + (undo ? ' undo' : ''), id: 'toast-' + Date.now() }, h('span', {}, text));
   const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': 'Close notification' }, '✕');
+  if (undo) el.append(h('button', { type: 'button', class: 'toast-undo', onclick: () => { undo(); closeToast(el); } }, 'Undo'));
   el.append(close);
+  el.gone = () => { el.gone = () => {}; el.remove(); onClose?.(); };
   const hasPopover = 'popover' in HTMLElement.prototype;
   if (hasPopover) {
     el.setAttribute('popover', 'manual');
@@ -698,18 +784,19 @@ function toast(text, ms = 4000) {
     el.addEventListener('beforetoggle', (e) => {
       if (e.newState === 'closed' && el.contains(document.activeElement) && prior && prior.isConnected) prior.focus();
     });
-    el.addEventListener('toggle', (e) => { if (e.newState === 'closed') el.remove(); });
+    el.addEventListener('toggle', (e) => { if (e.newState === 'closed') el.gone(); });
   } else {
     close.addEventListener('click', () => closeToast(el));
   }
   region.append(el);
   if (hasPopover) el.showPopover();
 
-  if (typeof document.ariaNotify === 'function') document.ariaNotify(text);
+  const spoken = undo ? `${text} Actions available` : text;
+  if (typeof document.ariaNotify === 'function') document.ariaNotify(spoken);
   else {
     const live = document.querySelector('.live');
     live.textContent = '';
-    setTimeout(() => { live.textContent = text; }, 50);
+    setTimeout(() => { live.textContent = spoken; }, 50);
   }
 
   // Auto-dismiss, but never while focus is inside the toast.
@@ -723,13 +810,33 @@ function toast(text, ms = 4000) {
 
 function closeToast(el) {
   if (el.hasAttribute('popover') && el.matches(':popover-open')) el.hidePopover();
-  else el.remove();
+  else el.gone();
 }
 
-/** Inline error area for a form; `show('')` clears it. */
+/**
+ * Inline error for a form. `show(message, at)` puts it under the field or group it's about and moves there;
+ * without `at` it stays where it was first placed, by the buttons. `show('')` clears it.
+ */
 function errorLine() {
-  const el = h('p', { class: 'error', role: 'alert', hidden: true });
-  el.show = (msg) => { el.textContent = msg || ''; el.hidden = !msg; };
+  const el = h('p', { class: 'error', id: 'e-' + Math.random().toString(36).slice(2, 8), hidden: true });
+  const home = document.createComment('');
+  let marked = null;
+  el.show = (msg, at) => {
+    if (marked) ['aria-invalid', 'aria-describedby'].forEach((a) => marked.removeAttribute(a));
+    marked = null;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+    if (!msg) return;
+    if (!home.isConnected) el.before(home);
+    if (!at) { el.setAttribute('role', 'alert'); home.after(el); return; }
+    // The message is read out with the field that gets focus, so it isn't also an alert.
+    el.removeAttribute('role');
+    (at.closest('.field, fieldset') || at).after(el);
+    marked = at;
+    at.setAttribute('aria-describedby', el.id);
+    if (at.matches('input')) at.setAttribute('aria-invalid', 'true');
+    (at.matches('fieldset') ? at.querySelector('button') : at).focus();
+  };
   return el;
 }
 
@@ -759,12 +866,15 @@ function ring(fraction, color, icon) {
 }
 
 /**
- * Category chips: the 6 most used (plus the selected one), then "More" for the rest.
+ * Category chips: the 6 most used (plus the selected one), your open goals, then "More" for the rest.
  * `onPick(name)` runs when a chip is chosen.
  */
 function categoryChips(ranked, selected, onPick) {
+  const goals = (state.summary?.goalList || []).filter((g) => !g.finished).map((g) => g.name);
+  ranked = ranked.filter((n) => !goals.includes(n));
   const top = ranked.slice(0, 6);
-  if (selected && !top.includes(selected)) top.push(selected);
+  if (selected && ![...top, ...goals].includes(selected)) top.push(selected);
+  top.push(...goals);
   const chips = h('div', { class: 'chips' });
   const chip = (name) => h('button', {
     class: 'chip', type: 'button', 'aria-pressed': String(name === selected),
@@ -795,12 +905,8 @@ function field(labelText, input) {
   return h('div', { class: 'field' }, h('label', { for: input.id }, labelText), input);
 }
 
-/** Ring colour by how much of a budget is used. */
-function usedColor(used) {
-  if (used > 1) return 'var(--red)';
-  if (used > 0.85) return 'var(--orange)';
-  return 'var(--green)';
-}
+/** Each ring keeps its own colour, so you can tell them apart; red means over. */
+const RING_COLORS = { food: 'var(--green)', savings: 'var(--savings)', variable: 'var(--orange)' };
 
 // ------------------------------------------------------------------ screens
 
@@ -819,7 +925,16 @@ function render(toTop = false) {
   if (toTop) window.scrollTo(0, 0);
 }
 
-function go(tab) { state.tab = tab; render(true); if (tab === 'home') loadSummary(); if (tab === 'review') loadReview(); }
+/** Opens a screen. Home and Review fetch fresh numbers, unless `loaded` says they're already here. */
+function go(tab, loaded = false) {
+  state.tab = tab;
+  releaseEdits();
+  render(true);
+  // Straight away, so the phone treats it as part of your tap and opens the keyboard.
+  if (tab === 'add' && !state.draft?.amount) document.getElementById('add-amount').focus({ preventScroll: true });
+  if (tab === 'home' && !loaded) loadSummary();
+  if (tab === 'review') loadReview();
+}
 
 /** iOS-style large title; any buttons sit in their own row above it, aligned right. */
 function header(title, subtitle, ...buttons) {
@@ -843,7 +958,6 @@ function Home() {
   const sub = today.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
   const wrap = h('div', {}, header(longMonth(title), sub,
     themeButton(),
-    iconButton('refresh', 'Refresh', () => loadSummary()),
     iconButton('gear', 'Settings', () => go('settings'))));
 
   if (store.demo) wrap.append(h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.'));
@@ -855,78 +969,88 @@ function Home() {
       h('span', { class: 'label' }, `${failed} spend${failed === 1 ? '' : 's'} saved offline couldn't be sent`),
       h('span', { class: 'chevron' }, '›'))));
   }
-  if (!s) { if (!state.error) wrap.append(h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })); return wrap; }
-
-  // This week's food
-  const w = s.food.thisWeek;
-  const hero = h('section', { class: 'card hero' }, h('div', { class: 'eyebrow' }, 'Food this week'));
-  if (w && s.food.budget > 0) {
-    const over = w.left < 0;
-    hero.append(
-      h('div', { class: 'big num' + (over ? ' over' : '') }, fmt(w.left)),
-      h('div', { class: 'sub' }, over
-        ? `Over this week's allowance · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`
-        : `${fmt(w.perDay)} a day · ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`));
-  } else {
-    hero.append(h('div', { class: 'sub' }, 'Add this month\'s income to see your food allowance.'));
+  if (!s) {
+    wrap.append(...(state.error
+      ? [h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => {
+        state.error = '';
+        render();
+        loadSummary({ andReview: true });
+      } }, 'Try again'))]
+      : [h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })]));
+    return wrap;
   }
-  wrap.append(hero);
 
-  // Rings: food, savings and variable for the month (this week's food is the card above)
-  // Share of a budget used; spending with no budget at all counts as over.
-  const usedOf = (spent, budget) => (budget > 0 ? spent / budget : spent > 0 ? 2 : 0);
-  const foodUsed = usedOf(s.food.spent, s.food.budget);
-  const varUsed = usedOf(s.variable.committed + s.variable.other, s.variable.budget);
-  // Amount on one line, "Food left" / "Food over" on the next, so big numbers never push labels out of line.
-  const ringItem = (name, used, left, budget, icon) => {
-    const over = left < 0;
-    return h('div', { class: 'ring', role: 'group',
-      'aria-label': `${name}: ${fmt(Math.abs(left))} ${over ? 'over' : 'left'} of ${fmt(budget)}` },
-      ring(used, usedColor(used), icon),
-      h('div', { class: 'left num' + (over ? ' over' : '') }, fmt(Math.abs(left))),
-      h('div', { class: 'name' }, `${name} ${over ? 'over' : 'left'}`));
+  // Overspending is covered by the other budgets first (see coverOverspend).
+  const { left, moves } = coverOverspend(s.split.savings.amount, s.food.left, s.variable.free);
+  const moved = (key, dir) => cents(moves.filter((m) => m[dir] === key).reduce((t, m) => t + m.amount, 0));
+  const names = Object.fromEntries(BUDGETS);
+  const list = (keys) => keys.map((k) => names[k]).join(' and ');
+  const coverers = (key) => list(moves.filter((m) => m.to === key).map((m) => m.from));
+  const coveredBy = (key) => list(moves.filter((m) => m.from === key).map((m) => m.to));
+
+  // Food is shown for this week, less this week's part of anything Food is covering. Without income there's no week to show.
+  const w = s.food.budget > 0 ? s.food.thisWeek : null;
+  const week = w && weekAfterCover(w.left, s.food.left, left.food);
+  const foodItem = () => {
+    if (!w) return ringItem('food', s.food.budget);
+    const covered = week < 0 && moved('food', 'to') > 0;   // only what's still uncovered shows as over
+    const available = s.food.weeks.find((x) => x.week === w.week)?.available ?? w.left;
+    const shown = covered ? Math.max(week, Math.min(left.food, 0)) : week;
+    return ringView('food', shown < 0 ? 'Food over this week' : 'Food this week', shown, available);
   };
-  // Savings ring: full while the month's savings are untouched; overspending on food and
-  // variable (net of any money still left in either) cuts into it.
-  const savings = s.split.savings.amount;
-  const savingsLeft = Math.max(Math.min(s.saved, savings), 0);
-  const cut = savings - savingsLeft;
-  const savingsItem = h('div', { class: 'ring', role: 'group',
-    'aria-label': `Savings: ${fmt(savingsLeft)} of ${fmt(savings)}${cut > 0 ? `, ${fmt(cut)} cut` : ''}` },
-    ring(savings > 0 ? savingsLeft / savings : 0, 'var(--savings)', 'savings'),
-    h('div', { class: 'left num' }, fmt(savingsLeft)),
-    h('div', { class: 'name' }, 'Savings'),
-    cut > 0 ? h('div', { class: 'ring-note cut' }, `${fmt(cut)} cut`) : null);
-  wrap.append(h('section', { class: 'card rings' },
-    ringItem('Food', foodUsed, s.food.left, s.food.budget, 'food'),
-    savingsItem,
-    ringItem('Variable', varUsed, s.variable.free, s.variable.budget, 'variable')));
 
-  // Review prompt
-  if (s.review.count > 0) {
-    wrap.append(h('div', { class: 'list' }, h('button', { class: 'row', type: 'button', onclick: () => go('review') },
-      h('span', { class: 'label' }, h('span', { class: 'dot' }),
-        `${s.review.count} spend${s.review.count === 1 ? '' : 's'} to review`),
-      h('span', { class: 'chevron' }, '›'))));
-  }
+  // Every ring shows what's left: full at the start, draining as you spend or as it covers another budget.
+  // Savings starts from what it had before a goal cost more than its pot held.
+  const ringView = (key, label, amount, budget) => {
+    const over = amount < 0;
+    // Spending with no budget at all counts as over.
+    const used = over ? 2 : budget > 0 ? 1 - amount / budget : 0;
+    return h('div', { class: 'ring', role: 'group',
+      'aria-label': `${label}: ${fmt(Math.abs(amount))} of ${fmt(budget)}` },
+      ring(1 - used, over ? 'var(--red)' : RING_COLORS[key], key),
+      // Amount on one line, "Food left" on the next, so big numbers never push labels out of line.
+      h('div', { class: 'left num' + (over ? ' over' : '') }, fmt(Math.abs(amount))),
+      h('div', { class: 'name' }, label));
+  };
+  const ringItem = (key, budget) => ringView(key, `${names[key]} ${left[key] < 0 ? 'over' : 'left'}`, left[key], budget);
+  wrap.append(h('section', { class: 'card rings' },
+    h('div', { class: 'eyebrow' }, 'Overview'),
+    foodItem(),
+    ringItem('savings', s.split.savings.amount + Math.max(s.goalsExtra || 0, 0)),
+    ringItem('variable', s.variable.budget),
+    s.food.budget > 0 ? null : h('p', { class: 'rings-help' }, 'Add this month\'s income to see your food allowance.')));
 
   // Month
   const pct = (p) => Math.round(p * 100) + '%';
-  wrap.append(h('div', { class: 'section-title' }, 'This month'), h('div', { class: 'list' },
+  // s.edit is missing until the sheet's script is updated.
+  wrap.append(h('div', { class: 'section-title with-action' }, h('span', {}, 'This month'),
+    s.edit ? h('button', { class: 'text-btn', type: 'button', 'aria-label': 'Edit this month', onclick: openEditMonth }, 'Edit') : null),
+  h('div', { class: 'list' },
     row('Inflow', fmt(s.income)),
     row('Investment', fmt(s.investments)),
-    row(`Savings (${pct(s.split.savings.pct)})`, fmt(s.split.savings.amount)),
+    s.goalList?.length ? row('Goals', fmt(s.goals), goalsNote(s)) : null,
+    row(`Savings (${pct(s.split.savings.pct)})`, fmt(s.split.savings.amount),
+      s.goals > 0 ? `After ${fmt(s.goals)} to goals` : s.goals < 0 ? `Includes ${fmt(-s.goals)} back from goals` : null),
     row(`Food (${pct(s.split.food.pct)})`, fmt(s.split.food.amount)),
     row(`Variable (${pct(s.split.variable.pct)})`, fmt(s.split.variable.amount))));
 
+  if (s.goalList) wrap.append(...GoalsSection(s));
+  if (s.cpf && s.cpf.ytd.total > 0) {
+    wrap.append(h('div', { class: 'section-title' }, 'CPF'), h('div', { class: 'list' },
+      h('button', { class: 'row', type: 'button', onclick: openCpf },
+        h('span', { class: 'label' }, 'This month', h('small', {}, `${fmt(s.cpf.ytd.total)} in ${s.cpf.year} so far`)),
+        h('span', { class: 'value num' }, fmt(s.cpf.month.total)), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'))));
+  }
+
   // Variable breakdown
-  wrap.append(h('div', { class: 'section-title' }, 'Variable'), h('div', { class: 'list' },
+  wrap.append(h('div', { class: 'section-title with-action' }, h('span', {}, 'Variable'),
+    s.variable.warning ? h('span', { class: 'title-warning' }, s.variable.warning.replace(/ of Variable$/, '')) : null), h('div', { class: 'list' },
     row('Budget', fmt(s.variable.budget)),
     row('Committed', fmt(s.variable.committed), 'Subscriptions and instalments'),
     row('Other spends', fmt(s.variable.other)),
-    row('Free to spend', fmt(s.variable.free), null, 'total'),
-    s.variable.warning ? h('div', { class: 'row warning' }, s.variable.warning) : null));
-
+    moved('variable', 'from') > 0 ? row(`Covering ${coveredBy('variable')}`, fmt(-moved('variable', 'from'))) : null,
+    moved('variable', 'to') > 0 ? row(`Covered by ${coverers('variable')}`, '+' + fmt(moved('variable', 'to'))) : null,
+    row('Free to spend', fmt(left.variable), null, 'total')));
 
   // Recent
   if (s.recent.length) {
@@ -944,6 +1068,327 @@ function Home() {
       })));
   }
   return wrap;
+}
+
+// ------------------------------------------------------------------ month, goals and CPF
+
+/** "2027-11" -> "Nov 2027". */
+const fmtMonth = (key) => new Date(key + '-01T00:00:00').toLocaleDateString('en-SG', { month: 'short', year: 'numeric' });
+const cents = (n) => Math.round(n * 100) / 100;
+
+/** What's needed each month to reach a goal, counting this month and the target month (same rule as planGoals in Logic.gs). */
+function monthlyNeed(left, by, now) {
+  const months = (by.slice(0, 4) - now.slice(0, 4)) * 12 + (by.slice(5, 7) - now.slice(5, 7)) + 1;
+  return cents(Math.max(left, 0) / Math.max(months, 1));
+}
+
+/** Take-home pay after the employee CPF share, age 35 and below (same rule as the Income tab's take_home). */
+function takeHome(gross, cpf) {
+  if (!cpf || gross <= 500) return gross;
+  return gross - Math.floor(gross <= 750 ? 0.6 * (gross - 500) : 0.2 * Math.min(gross, 8000));
+}
+
+/** Where this month's Goals amount comes from, in words. */
+function goalsNote(s) {
+  const set = cents(s.goalList.reduce((t, g) => t + g.amount, 0));
+  const parts = [s.goalList.some((g) => g.own != null && !g.finished) ? `${fmt(set)} set aside (your own amount)` : `${fmt(set)} set aside automatically`];
+  if (s.goalsExtra > 0) parts.push(`${fmt(s.goalsExtra)} spent beyond what's saved`);
+  if (s.goalsExtra < 0) parts.push(`${fmt(-s.goalsExtra)} paid back to Savings`);
+  if (s.goalsBack > 0) parts.push(`${fmt(s.goalsBack)} left over, back to Savings`);
+  return parts.length === 1 ? parts[0].replace(/^\S+ s/, 'S') : parts.join(' · ');
+}
+
+/** Spending beyond the pot is only "over" once the goal is fully saved; before that, later months pay it back. */
+const potWord = (g) => (g.left >= 0 ? 'left' : g.reached || g.finished ? 'over' : 'paid ahead');
+
+function GoalsSection(s) {
+  const rows = s.goalList.map((g) => {
+    const part = Math.min(g.saved / g.target, 1);
+    const note = g.finished ? (g.back > 0 ? `Finished · ${fmt(g.back)} back to Savings` : 'Finished') : g.reached ? 'Reached'
+      : g.overdue ? `${fmtMonth(g.by)} has passed`
+      : g.tooMuch ? (g.reachableBy ? `Too much a month: ${fmtMonth(g.reachableBy)} is possible` : 'No Savings to fund it yet') : '';
+    return h('button', { class: 'row', type: 'button', onclick: () => openGoal(g) },
+      h('span', { class: 'label' }, h('span', { class: 'merchant' }, g.name),
+        h('small', {}, `${fmt(g.saved)} of ${fmt(g.target)} · by ${fmtMonth(g.by)}`),
+        g.spent > 0 ? h('small', { class: g.left < 0 ? 'goal-note' : '' }, `Spent ${fmt(g.spent)} · ${fmt(Math.abs(g.left))} ${potWord(g)}`) : null,
+        note ? h('small', { class: g.reached || g.finished ? '' : 'goal-note' }, note) : null,
+        h('span', { class: 'goal-bar', 'aria-hidden': 'true' }, h('span', { style: `width: ${(part * 100).toFixed(1)}%` }))),
+      h('span', { class: 'value num' }, `${Math.floor(part * 100)}%`),
+      h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'));
+  });
+  rows.push(h('button', { class: 'row action', type: 'button', onclick: () => openGoal(null) }, 'Add a goal'));
+  return [h('div', { class: 'section-title' }, 'Goals'), h('div', { class: 'list' }, rows)];
+}
+
+const amountInput = (value) => h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: '0.00',
+  value: value ? Number(value).toFixed(2) : '' });
+/** An amount field's number: blank is 0, NaN when it isn't an amount. */
+const amountOf = (input) => (input.value.trim() ? readAmount(input.value) ?? NaN : 0);
+
+/** The first field that isn't an amount gets focus and a message. Returns true when all are fine. */
+function amountsOk(inputs, error) {
+  const bad = inputs.find((i) => Number.isNaN(amountOf(i)));
+  if (bad) error.show('Enter an amount, like 600 or 12.50.', bad);
+  return !bad;
+}
+
+/** Sends a month or goal change. The sheet answers with the new totals, so Home updates in one step. */
+async function saveSheet(dialog, button, error, action, data, message) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Saving…';
+  try {
+    const s = await api(action, data);
+    dialog.close();
+    showSummary(s);
+    toast(message);
+    // A goal is also a category, so the review cards need new chips.
+    if (action.startsWith('goal')) { reviewCards.clear(); loadReview(); }
+  } catch (err) {
+    error.show(saveError(err));
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+const BUDGETS = [['savings', 'Savings'], ['food', 'Food'], ['variable', 'Variable']];
+
+/**
+ * What each goal gets from this month's Savings (same rules as planGoals in Logic.gs).
+ * goals: [{need, own, amount, savedBefore, spent, coveredBefore, finished}], `own` null when automatic. Returns {amounts, extra, back, total}.
+ */
+function shareGoals(goals, savings) {
+  const gap = (g) => Math.max(g.spent - g.savedBefore, 0);
+  const want = (g) => (g.finished ? g.amount : g.own ?? g.need);
+  let pool = Math.max(cents(goals.reduce((t, g) => t - (Math.max(gap(g) - g.coveredBefore, 0) + (g.finished ? g.amount : 0)), savings)), 0);
+  let extra = 0, back = 0, total = 0;
+  const amounts = goals.map((g) => {
+    const amount = g.finished ? want(g) : Math.min(want(g), cents(pool + gap(g)));
+    if (!g.finished) pool = cents(pool - Math.max(amount - gap(g), 0));
+    const left = cents(cents(g.savedBefore + amount) - g.spent);
+    const more = cents(Math.max(-left, 0) - g.coveredBefore), returned = g.finished ? Math.max(left, 0) : 0;
+    extra = cents(extra + more);
+    back = cents(back + returned);
+    total = cents(total + amount + more - returned);
+    return amount;
+  });
+  return { amounts, extra, back, total };
+}
+
+/** The most of a month's Savings that can cover overspending. Also in Logic.gs. */
+const SAVINGS_COVER = 0.5;
+
+/**
+ * Covers overspending within the month: Savings first, giving up to half of itself, then Food and Variable cover each other.
+ * If Savings itself is over, Food and Variable cover it, shared by how much each has left.
+ * Same as coverOverspend in Logic.gs: change both together. Returns {left, moves: [{from, to, amount}]}.
+ */
+function coverOverspend(savings, food, variable) {
+  const left = { savings: cents(savings), food: cents(food), variable: cents(variable) }, moves = [];
+  const move = (from, to, most = Infinity) => {
+    const amount = cents(Math.min(most, Math.max(left[from], 0), Math.max(-left[to], 0)));
+    if (!(amount > 0)) return;
+    left[from] = cents(left[from] - amount);
+    left[to] = cents(left[to] + amount);
+    moves.push({ from, to, amount });
+  };
+  const keep = Math.max(left.savings, 0) * (1 - SAVINGS_COVER);
+  move('savings', 'food', left.savings - keep);
+  move('savings', 'variable', left.savings - keep);
+  move('variable', 'food');
+  move('food', 'variable');
+  if (left.savings < 0) {
+    const f = Math.max(left.food, 0), v = Math.max(left.variable, 0);
+    if (f + v > 0) move('food', 'savings', cents(Math.min(-left.savings, f + v) * f / (f + v)));
+    move('variable', 'savings');
+  }
+  return { left, moves };
+}
+
+/** This week's food left once Food has covered something else: it shrinks by the same share as the month. Same as in Logic.gs. */
+function weekAfterCover(weekLeft, monthLeft, monthLeftAfter) {
+  if (weekLeft <= 0 || monthLeft <= 0 || monthLeftAfter >= monthLeft) return weekLeft;
+  return cents(weekLeft * Math.max(monthLeftAfter, 0) / monthLeft);
+}
+
+/** This month's inflow, investments, goal amounts and split, with dollar amounts that follow as you change them. */
+function openEditMonth() {
+  const s = state.summary, { month, income, investments } = s.edit;
+  const dialog = openSheet();
+  const error = errorLine();
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Save');
+  const line = (r) => ({ ...r, input: amountInput(r.amount) });
+  const inflow = income.map(line);
+  if (!income.some((r) => /^extra/i.test(r.name))) inflow.push(line({ row: null, name: 'Extra', amount: 0, cpf: false }));
+  const invest = (investments.length ? investments : [{ row: null, name: 'Investment', amount: 0 }]).map(line);
+
+  // A goal's field is blank while it's automatic; the amount shows as a hint.
+  const goals = s.goalList.filter((g) => !g.finished && (!g.reached || g.amount > 0)).map((g) => {
+    const input = amountInput(0);
+    if (g.own != null) input.value = g.own.toFixed(2);
+    return { ...g, input, start: input.value };
+  });
+  /** A goal's own amount as typed here (null: automatic). Goals without a field keep theirs. */
+  const ownNow = (g) => {
+    const input = goals.find((x) => x.id === g.id)?.input;
+    if (!input) return g.own;
+    return input.value.trim() ? amountOf(input) || 0 : null;
+  };
+
+  const shares = BUDGETS.map(([key, name]) => {
+    const pct = s.split[key].pct;
+    const input = h('input', { type: 'range', min: '0', max: '100', step: '1', id: 'split-' + key, style: `--color: ${RING_COLORS[key]}` });
+    input.value = String(Math.round(pct * 100));
+    return { key, name, pct, input, text: h('span', { class: 'num' }) };
+  });
+  let splitTouched = false;
+  // Which slider gives way when another moves: the one you moved longest ago, so what you just set stays put.
+  let order = ['variable', 'savings', 'food'];
+  const move = (x) => {
+    splitTouched = true;
+    x.pct = Number(x.input.value) / 100;
+    order = [...order.filter((k) => k !== x.key), x.key];
+    let rest = 1 - x.pct;
+    const [gives, keeps] = order.map((k) => shares.find((y) => y.key === k));
+    keeps.pct = Math.min(keeps.pct, rest);
+    gives.pct = Math.max(rest - keeps.pct, 0);
+    [gives, keeps].forEach((y) => { y.input.value = String(Math.round(y.pct * 100)); });
+  };
+
+  const total = h('strong', { class: 'num' }), sub = h('span', { class: 'num' });
+  const update = () => {
+    const sum = (rows, f) => rows.reduce((t, r) => t + (f(r) || 0), 0);
+    const left = cents(sum(inflow, (r) => takeHome(amountOf(r.input), r.cpf)) - sum(invest, (r) => amountOf(r.input)));
+    const { amounts, total: toGoals } = shareGoals(s.goalList.map((g) => ({ ...g, own: ownNow(g) })), left * shares[0].pct);
+    goals.forEach((g) => {
+      const automatic = g.input.value.trim() ? g.need : amounts[s.goalList.findIndex((x) => x.id === g.id)];
+      g.input.placeholder = `Automatic: ${automatic.toFixed(2)}`;
+    });
+    total.textContent = fmt(left - toGoals);
+    sub.textContent = toGoals > 0 ? `to budget after ${fmt(toGoals)} for goals` : 'to budget';
+    shares.forEach((x) => {
+      const text = `${parseFloat((x.pct * 100).toFixed(1))}% · ${fmt(left * x.pct - (x.key === 'savings' ? toGoals : 0))}`;
+      x.text.textContent = text;
+      x.input.setAttribute('aria-valuetext', text);
+      x.input.style.setProperty('--at', x.input.value + '%');
+    });
+  };
+  const amounts = [...inflow, ...invest, ...goals].map((r) => r.input);
+  amounts.forEach((i) => i.addEventListener('input', () => { error.show(''); update(); }));
+  shares.forEach((x) => x.input.addEventListener('input', () => { error.show(''); move(x); update(); }));
+
+  const form = h('form', { novalidate: true, 'aria-labelledby': 'sheet-title' },
+    sheetHead(dialog, `Edit ${longMonth(s.month.split(' ')[0])}`, 'Goals and split are for this month only'),
+    group('Inflow', inflow.map((r) => field(r.name + (r.cpf ? ' (before CPF)' : ''), r.input))),
+    group('Investment', invest.map((r) => field(r.name, r.input)),
+      h('p', { class: 'field-help' }, 'Inflow and investment carry on to next month, except Extra.')),
+    goals.length ? group('Goals', goals.map((g) => field(g.name, g.input)),
+      h('p', { class: 'field-help' }, 'Leave blank to set aside automatically, or enter 0 to skip this month.')) : null,
+    group('Split', shares.map((x) => h('div', { class: 'slider' },
+      h('div', { class: 'slider-head' }, h('label', { for: x.input.id }, x.name), x.text), x.input))),
+    // Stays in view, so the total can be seen while you change things.
+    h('div', { class: 'sheet-foot' },
+      h('div', { class: 'foot-total' }, total, sub),
+      error,
+      h('div', { class: 'actions-row' },
+        h('button', { class: 'btn secondary', type: 'button', onclick: () => dialog.close() }, 'Cancel'), save)));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!amountsOk(amounts, error)) return;
+    const data = { month };
+    const changes = (rows) => rows.filter((r) => amountOf(r.input) !== r.amount)
+      .map((r) => ({ row: r.row, name: r.name, amount: amountOf(r.input) }));
+    if (changes(inflow).length) data.income = changes(inflow);
+    if (changes(invest).length) data.investments = changes(invest);
+    const goalChanges = goals.filter((g) => g.input.value.trim() !== g.start)
+      .map((g) => ({ id: g.id, amount: g.input.value.trim() ? amountOf(g.input) : null }));
+    if (goalChanges.length) data.goals = goalChanges;
+    if (splitTouched) data.split = shares.map((x) => x.pct);
+    if (Object.keys(data).length === 1) return dialog.close();
+    saveSheet(dialog, save, error, 'month', data, 'Month updated.');
+  });
+  update();
+  dialog.append(form);
+  dialog.showModal();
+}
+
+const potRows = (g) => h('div', { class: 'list' },
+  row('Saved', fmt(g.saved)), row('Spent', fmt(g.spent)), row(potWord(g).replace(/^./, (c) => c.toUpperCase()), fmt(Math.abs(g.left)), null, 'total'));
+
+/** Add a goal (g is null), change one, or finish it. */
+function openGoal(g) {
+  const month = state.summary.edit.month;
+  const dialog = openSheet();
+  const error = errorLine();
+  const id = g ? g.id : 'goal_' + stamp().clientId;
+  const save = h('button', { class: 'btn', type: 'submit' }, g ? 'Save' : 'Add goal');
+  const name = h('input', { type: 'text', autocomplete: 'off', maxlength: '60', placeholder: 'e.g. Japan trip', value: g ? g.name : '' });
+  const target = amountInput(g ? g.target : 0);
+  const by = h('input', { type: 'month', min: month, placeholder: 'YYYY-MM', value: g ? g.by : '' });
+  const saved = amountInput(g ? g.savedBefore : 0);
+  if (g?.finished) {
+    dialog.append(sheetHead(dialog, g.name, 'Finished this month'), potRows(g),
+      h('p', { class: 'help' }, g.back > 0 ? `${fmt(g.back)} went back to Savings.` : g.left < 0 ? `Savings covered the extra ${fmt(-g.left)}.` : 'Every dollar was used.'),
+      error,
+      h('button', { class: 'btn secondary', type: 'button', onclick: (e) =>
+        saveSheet(dialog, e.currentTarget, error, 'goalFinish', { id, undo: true }, 'Goal reopened.') }, 'Reopen goal'));
+    dialog.showModal();
+    return;
+  }
+  const preview = h('div', { class: 'plan' });
+  const validBy = () => /^\d{4}-(0[1-9]|1[0-2])$/.test(by.value);
+  const update = () => {
+    const t = amountOf(target), left = t - (amountOf(saved) || 0);
+    preview.hidden = !(t > 0 && validBy());
+    if (!preview.hidden) preview.replaceChildren(h('div', { class: 'big num' }, `${fmt(monthlyNeed(left, by.value, month))} a month`),
+      h('div', { class: 'sub' }, `set aside automatically until ${fmtMonth(by.value)}`));
+  };
+  [name, target, by, saved].forEach((i) => i.addEventListener('input', () => { error.show(''); update(); }));
+
+  const form = h('form', { novalidate: true, 'aria-labelledby': 'sheet-title' },
+    sheetHead(dialog, g ? g.name : 'New goal', g ? 'Pick this goal on a spend to pay from it' : 'Set aside from Savings every month'),
+    g ? potRows(g) : null,
+    field('Name', name), field('Amount to save', target), field('Reach it by', by), field('Already saved', saved),
+    g && g.amount > 0 ? h('p', { class: 'field-help' }, `Not counting this month's ${fmt(g.amount)}.`) : null,
+    preview, error,
+    h('div', { class: 'actions-row' },
+      g && !g.spent ? h('button', { class: 'btn danger', type: 'button', onclick: (e) => {
+        const back = g.amount > 0 ? ` This month's ${fmt(g.amount)} goes back to Savings.` : '';
+        if (confirm(`Remove ${g.name}?${back}`)) saveSheet(dialog, e.currentTarget, error, 'goalRemove', { id }, 'Goal removed.');
+      } }, 'Remove') : h('button', { class: 'btn secondary', type: 'button', onclick: () => dialog.close() }, 'Cancel'),
+      save),
+    g ? h('button', { class: 'link-btn', type: 'button', onclick: (e) => {
+      const what = g.left > 0 ? `The ${fmt(g.left)} left goes back to Savings.` : g.left < 0 ? `Savings covers the extra ${fmt(-g.left)}.` : '';
+      if (confirm(`Finish ${g.name}? ${what}`.trim())) saveSheet(dialog, e.currentTarget, error, 'goalFinish', { id }, 'Goal finished.');
+    } }, 'Finish goal…') : null);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!name.value.trim()) return error.show('Give the goal a name.', name);
+    if (!amountsOk([target, saved], error)) return;
+    if (!(amountOf(target) > 0)) return error.show('Enter the amount to save, like 2400.', target);
+    if (!validBy() || (by.value < month && by.value !== g?.by)) return error.show('Choose this month or a later one.', by);
+    saveSheet(dialog, save, error, 'goal', { id, name: name.value.trim(), target: amountOf(target), by: by.value, saved: amountOf(saved), month },
+      g ? 'Goal updated.' : 'Goal added.');
+  });
+  update();
+  dialog.append(form);
+  dialog.showModal();
+}
+
+/** This month's and this year's CPF, by who pays and by account. */
+function openCpf() {
+  const { cpf, month } = state.summary;
+  const dialog = openSheet();
+  const lines = (c) => h('div', { class: 'list' },
+    row('Your share', fmt(c.employee)), row('Employer\'s share', fmt(c.employer)), row('Total', fmt(c.total), null, 'total'),
+    row('Ordinary Account', fmt(c.ordinary)), row('Special Account', fmt(c.special)), row('MediSave', fmt(c.medisave)));
+  dialog.append(sheetHead(dialog, 'CPF', 'Not part of your budget'),
+    h('div', { class: 'section-title' }, month), lines(cpf.month),
+    h('div', { class: 'section-title' }, `${cpf.year} so far`), lines(cpf.ytd),
+    h('p', { class: 'help' }, 'Estimated from the jobs ticked for CPF in your Income tab, using 2026 rates for age 35 and below.'));
+  dialog.showModal();
 }
 
 function longMonth(short) {
@@ -978,13 +1423,16 @@ function Review() {
   }
   r.items.forEach((item) => {
     const data = JSON.stringify(item);
-    if (reviewCards.get(item.id)?.data !== data) reviewCards.set(item.id, { data, el: ReviewCard(item, r.ranked) });
+    if (reviewCards.get(item.id)?.data !== data) reviewCards.set(item.id, { data, el: ReviewCard(item) });
     wrap.append(reviewCards.get(item.id).el);
   });
   return wrap;
 }
 
-function ReviewCard(item, ranked) {
+// Until when taps on Confirm and Delete are ignored: the next card slides under your finger as one leaves.
+let settling = 0;
+
+function ReviewCard(item) {
   let category = item.suggested || '';
   const foreign = item.amountPaid == null;
   const paidInput = h('input', { type: 'text', inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off' });
@@ -994,6 +1442,7 @@ function ReviewCard(item, ranked) {
   const error = errorLine();
   const name = item.merchant || item.method;
   const confirm = h('button', { class: 'btn', type: 'submit', 'aria-label': `Confirm ${name}` }, 'Confirm');
+  const categories = group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); }));
 
   const card = h('form', { class: 'review-card', novalidate: true, 'aria-label': name },
     h('div', { class: 'review-head' },
@@ -1001,7 +1450,7 @@ function ReviewCard(item, ranked) {
         h('small', {}, [fmtDay(item.date), item.time, item.card || item.method].filter(Boolean).join(' · '))),
       h('div', { class: 'amount num' }, foreign ? 'Foreign' : fmt(item.amountPaid))),
     item.note ? h('p', { class: 'review-note' }, item.note.replace(/: enter the SGD amount in amount_paid$/, '')) : null,
-    group('Category', categoryChips(ranked, category, (name) => { category = name; error.show(''); })),
+    categories,
     foreign ? field('SGD amount', paidInput) : null,
     field('Your share', mineInput),
     error,
@@ -1010,41 +1459,57 @@ function ReviewCard(item, ranked) {
       confirm),
     h('button', { class: 'link-btn', type: 'button', 'aria-label': `Pay ${name} monthly`, onclick: () => {
       const total = readAmount(mineInput.value) || (foreign ? readAmount(paidInput.value) : item.amountPaid);
-      if (!(total > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD first, like 12.50.'); }
+      if (!(total > 0)) return error.show('Enter the amount in SGD first, like 12.50.', foreign ? paidInput : mineInput);
       error.show('');
       openInstalment({ ...item, category }, total, leave);
     } }, 'Pay monthly…'));
 
   card.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!category) return error.show('Pick a category.');
-    if (foreign && !(readAmount(paidInput.value) > 0)) { paidInput.focus(); return error.show('Enter the amount in SGD, like 12.50.'); }
-    if (mineInput.value.trim() && readAmount(mineInput.value) === null) { mineInput.focus(); return error.show('Your share should be an amount, like 15.00.'); }
+    if (Date.now() < settling) return;
+    if (!category) return error.show('Pick a category.', categories);
+    if (foreign && !(readAmount(paidInput.value) > 0)) return error.show('Enter the amount in SGD, like 12.50.', paidInput);
+    if (mineInput.value.trim() && readAmount(mineInput.value) === null) return error.show('Your share should be an amount, like 15.00.', mineInput);
     error.show('');
-    confirm.disabled = true;   // a second tap while the card fades out does nothing
-    const data = { id: item.id, category, amountMine: mineInput.value.trim() };
+    const data = { category, amountMine: mineInput.value.trim() };
     if (foreign) data.amountPaid = paidInput.value;
-    queueEdit('update', name, data);
-    leave();
+    finish('update', data, `${name}: ${category}.`);
   });
   [paidInput, mineInput].forEach((i) => i.addEventListener('input', () => error.show('')));
 
   function remove() {
-    if (!window.confirm(`Delete ${item.merchant || 'this spend'}? This can't be undone.`)) return;
-    queueEdit('delete', name, { id: item.id });
+    if (Date.now() >= settling) finish('delete', {}, `${name} deleted.`);
+  }
+
+  /** Puts the card away at once. The change is sent when the Undo message goes. */
+  function finish(action, data, message) {
+    const at = state.review.items.findIndex((x) => x.id === item.id);
+    if (at === -1) return;
+    const key = queueEdit(action, name, { id: item.id, ...data }, true);
     leave();
+    toast(message, { ms: 5000, onClose: () => releaseEdits(key), undo: () => {
+      if (!store.edits.some((e) => e.key === key && e.held)) return;
+      store.edits = store.edits.filter((e) => e.key !== key);
+      handled.delete(item.id);
+      card.classList.remove('leaving');
+      reviewCards.set(item.id, { data: JSON.stringify(item), el: card });
+      if (!state.review.items.some((x) => x.id === item.id)) state.review.items.splice(at, 0, item);
+      setBadge(state.review.items.length);
+      if (state.tab !== 'review') return;
+      render();
+      card.querySelector('h3').focus();
+    } });
   }
 
   function leave() {
     card.classList.add('leaving');
+    settling = Date.now() + 650;   // the 250 ms fade, then a moment for the cards to move up
     handled.set(item.id, Date.now());
     reviewCards.delete(item.id);
-    state.review.items = state.review.items.filter((x) => x.id !== item.id);
-    setBadge(state.review.items.length);
-    // Keep Home's count in step, so it doesn't show the old number on the way back.
-    if (state.summary) state.summary.review.count = Math.max(0, state.summary.review.count - 1);
+    dropFromReview(item.id);
     const next = card.nextElementSibling;
     setTimeout(() => {
+      if (state.tab !== 'review' || !card.classList.contains('leaving')) return;   // moved on, or undone
       if (!state.review.items.length) { render(); document.querySelector('.empty')?.focus(); return; }
       card.remove();
       (next?.querySelector('h3') || document.querySelector('.review-card h3'))?.focus();
@@ -1052,6 +1517,13 @@ function ReviewCard(item, ranked) {
   }
 
   return card;
+}
+
+/** Takes a spend you've dealt with off the review list and its badge. */
+function dropFromReview(id) {
+  if (!state.review) return;
+  state.review.items = state.review.items.filter((x) => x.id !== id);
+  setBadge(state.review.items.length);
 }
 
 // Spends confirmed, edited or deleted here, and when: a review list requested before that still includes them.
@@ -1064,10 +1536,12 @@ const knownCategories = () => state.categories || store.categories || DEFAULT_CA
 function openSheet() {
   const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title' });
   dialog.addEventListener('close', () => dialog.remove());
-  // Tap outside to close. Both press and release must be outside, so a drag out of a field doesn't close it.
+  // Tap outside to close, unless you've changed something. Both press and release must be outside, so a drag out of a field doesn't close it.
   const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientY < r.top || e.clientX < r.left || e.clientX > r.right; };
-  let pressed = false;
-  dialog.addEventListener('pointerdown', (e) => { pressed = e.target === dialog && outside(e); });
+  let pressed = false, changed = false;
+  dialog.addEventListener('input', () => { changed = true; });
+  dialog.addEventListener('click', (e) => { if (e.target.closest('[aria-pressed]')) changed = true; });
+  dialog.addEventListener('pointerdown', (e) => { pressed = !changed && e.target === dialog && outside(e); });
   dialog.addEventListener('click', (e) => { if (pressed && e.target === dialog && outside(e)) dialog.close(); });
   document.body.append(dialog);
   return dialog;
@@ -1079,11 +1553,11 @@ function sheetHead(dialog, title, subtitle) {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕'));
 }
 
-/** After a change: note it and fetch fresh numbers. */
-function refreshAfter(id) {
+/** After a spend is dealt with: takes it off Review and shows the new totals (`summary`, or fetched). */
+function refreshAfter(id, summary) {
   handled.set(id, Date.now());
-  loadSummary();
-  loadReview();
+  dropFromReview(id);
+  if (summary) showSummary(summary); else loadSummary();
 }
 
 /** Edit a recent spend: category, amount paid, your share; delete it; or turn it into monthly payments. */
@@ -1124,14 +1598,14 @@ function openEditor(item) {
     if (state.tab === 'home') render();
     toast(navigator.onLine ? message : 'Offline: kept on this phone and will send when you\'re back online.');
     queueEdit(action, name, { id: item.id, ...data });
-    refreshAfter(item.id);
+    if (action === 'delete' || category) refreshAfter(item.id); else loadSummary();
   };
 
   /** Checks both amounts; returns {paid, mine} (mine null when blank), or null after showing what's wrong. */
   const amounts = () => {
     const p = readAmount(paid.value), m = readAmount(mine.value);
-    if (!(p > 0)) { paid.focus(); error.show('Enter the amount paid in SGD, like 12.50.'); return null; }
-    if (mine.value.trim() && m === null) { mine.focus(); error.show('Your share should be an amount, like 15.00.'); return null; }
+    if (!(p > 0)) { error.show('Enter the amount paid in SGD, like 12.50.', paid); return null; }
+    if (mine.value.trim() && m === null) { error.show('Your share should be an amount, like 15.00.', mine); return null; }
     return { paid: p, mine: m };
   };
 
@@ -1169,7 +1643,8 @@ function openEditor(item) {
   dialog.showModal();
 }
 
-const saveError = (err) => (isNetworkError(err) ? 'You\'re offline, so nothing was changed. Try again when you\'re connected.' : err.message);
+const saveError = (err) => (isNetworkError(err)
+  ? 'Couldn\'t reach your sheet, so this may not be saved. Try again when you\'re connected.' : err.message);
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const isoDate = (y, m, d) => `${y}-${pad2(m)}-${pad2(Math.min(d, new Date(y, m, 0).getDate()))}`;
@@ -1196,12 +1671,14 @@ function openInstalment(item, total, onDone) {
   const [by, bm, bd] = item.date.split('-').map(Number);
   const [y, m] = by * 12 + bm < thisMonth[0] * 12 + thisMonth[1] ? thisMonth : [by, bm];
   const end = y * 12 + m - 1 + 11;
-  const label = h('input', { type: 'text', autocomplete: 'off', value: name });
+  // Apple Pay and bank emails record the real purchase date, so only spends typed by hand can change it.
+  const manual = ['app', 'shortcut-manual', 'sheet'].includes(item.source);
   const first = h('input', { type: 'date', min: isoDate(...thisMonth, 1), value: isoDate(y, m, bd) });
   const until = h('input', { type: 'date', value: isoDate(Math.floor(end / 12), end % 12 + 1, bd) });
   const preview = h('div', { class: 'plan', role: 'status' });
   const error = errorLine();
   const save = h('button', { class: 'btn', type: 'submit' }, 'Set up');
+  const categories = group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); }));
 
   const longDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
   const update = () => {
@@ -1219,9 +1696,9 @@ function openInstalment(item, total, onDone) {
 
   const form = h('form', { novalidate: true },
     sheetHead(dialog, 'Pay monthly', `${name} · ${fmt(total)}`),
-    group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); })),
-    field('Name', label),
-    field('First payment', first),
+    categories,
+    manual ? field('First payment', first)
+      : h('div', { class: 'field fixed' }, h('span', {}, 'First payment'), h('span', { class: 'num' }, longDay(first.value))),
     field('Pay until', until),
     preview,
     h('p', { class: 'help' }, 'The monthly amount is added to Committed. The full price stops counting as a spend.'),
@@ -1231,13 +1708,14 @@ function openInstalment(item, total, onDone) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!category) return error.show('Pick a category.');
+    if (!category) return error.show('Pick a category.', categories);
     save.disabled = true;
     try {
-      const r = await api('instalment', { id: item.id, category, total, first: first.value, until: until.value, name: label.value.trim() });
+      const r = await api('instalment', { id: item.id, category, total, first: first.value, until: until.value, name,
+        withSummary: state.tab === 'home' });
       dialog.close();
       toast(`${r.name}: ${fmt(r.monthly)} a month, ${r.count} payments.`);
-      onDone(item.id);
+      onDone(item.id, r.summary);
     } catch (err) {
       error.show(/^Unknown action/.test(err.message) ? 'Your sheet\'s script needs updating before this works.' : saveError(err));
       save.disabled = false;
@@ -1264,34 +1742,43 @@ function segmented(options, selected, onPick) {
   return el;
 }
 
+/** A new spend. What you've typed is kept in state.draft until it's saved, so looking at another tab doesn't lose it. */
 function Add() {
-  let method = 'PayNow';
-  let card = CARDS[0][0];
-  let category = '';
+  const draft = state.draft ??= { amount: '', merchant: '', category: '', date: '',
+    method: localStorage.getItem('ft.method') || 'PayNow', card: localStorage.getItem('ft.card') || CARDS[0][0] };
+  const today = new Date();
+  const iso = (d) => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
   const amount = h('input', { id: 'add-amount', class: 'amount-input num', type: 'text', inputmode: 'decimal',
-    placeholder: '$0.00', autocomplete: 'off' });
-  const merchant = h('input', { type: 'text', placeholder: 'Optional, e.g. Kopitiam', autocomplete: 'off' });
+    placeholder: '$0.00', autocomplete: 'off', value: draft.amount });
+  const merchant = h('input', { type: 'text', placeholder: 'Optional, e.g. Kopitiam', autocomplete: 'off', enterkeyhint: 'done', value: draft.merchant });
+  // The sheet accepts dates up to 90 days back.
+  const date = h('input', { type: 'date', max: iso(today), min: iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 90)),
+    value: draft.date || iso(today) });
   const error = errorLine();
   const save = h('button', { class: 'btn', type: 'submit' }, 'Save');
+  /** Notes a choice and puts the keyboard away. */
+  const pick = (key) => (value) => { draft[key] = value; amount.blur(); error.show(''); };
 
-  const cardGroup = group('Which card', segmented(CARDS, card, (c) => { card = c; }));
-  cardGroup.hidden = true;
-  const methods = segmented(['PayNow', 'PayLah', 'Cash', 'Card'].map((m) => [m, m]), method, (m) => {
-    method = m;
+  const cardGroup = group('Which card', segmented(CARDS, draft.card, pick('card')));
+  cardGroup.hidden = draft.method !== 'Card';
+  const methods = segmented(['PayNow', 'PayLah', 'Cash', 'Card'].map((m) => [m, m]), draft.method, (m) => {
+    pick('method')(m);
     cardGroup.hidden = m !== 'Card';
   });
 
   const chips = h('div');
   const note = h('p', { class: 'help', hidden: true }, 'Showing your last saved categories; your sheet couldn\'t be reached.');
-  const fillChips = (names) => chips.replaceChildren(
-    categoryChips(names, category, (name) => { category = name; error.show(''); }));
-  fillChips(knownCategories());
+  const fillChips = () => chips.replaceChildren(categoryChips(knownCategories(), draft.category, pick('category')));
+  fillChips();
   if (!state.categories) {
     api('categories')
-      .then((r) => { state.categories = r.categories; store.categories = r.categories; fillChips(r.categories); })
+      .then((r) => { state.categories = store.categories = r.categories; fillChips(); })
       .catch(() => { note.hidden = false; });
   }
-  amount.addEventListener('input', () => error.show(''));
+  const categories = group('Category', chips, note);
+  amount.addEventListener('input', () => { draft.amount = amount.value; error.show(''); });
+  merchant.addEventListener('input', () => { draft.merchant = merchant.value; });
+  date.addEventListener('input', () => { draft.date = date.value === iso(new Date()) ? '' : date.value; error.show(''); });
 
   const form = h('form', { novalidate: true },
     header('Add spend', 'PayNow, PayLah, cash or card'),
@@ -1299,29 +1786,46 @@ function Add() {
       h('label', { class: 'amount-label', for: 'add-amount' }, 'Amount'), amount,
       group('Paid with', methods),
       cardGroup),
-    group('Category', chips, note),
+    categories,
     field('Shop or person', merchant),
+    field('Date', date),
     error,
     h('div', { class: 'actions-row' }, save));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const value = readAmount(amount.value);
-    if (!(value > 0)) { amount.focus(); return error.show('Enter an amount, like 12.50.'); }
-    if (!category) return error.show('Pick a category.');
-    const entry = { amount: String(value), category, method, merchant: merchant.value.trim(), source: 'app', ...stamp() };
-    if (method === 'Card') entry.card = card;
+    if (!(value > 0)) return error.show('Enter an amount, like 12.50.', amount);
+    if (!draft.category) return error.show('Pick a category.', categories);
+    if (!date.validity.valid) return error.show('Choose a date in the last 90 days.', date);
+    const spend = { amount: String(value), category: draft.category, method: draft.method, merchant: merchant.value.trim(), source: 'app' };
+    if (draft.method === 'Card') spend.card = draft.card;
+    if (draft.date) spend.date = draft.date;
+    // Trying the same spend again keeps its id, in case the sheet did get it the first time.
+    const same = JSON.stringify(spend);
+    if (draft.sent?.same !== same) draft.sent = { same, stamp: stamp() };
+    const entry = { ...draft.sent.stamp, ...spend };
     save.disabled = true;
+    save.textContent = 'Saving…';
+    let r = {};
     try {
-      const r = await api('log', entry);
-      toast(r.message || 'Saved.');
+      r = await api('log', { ...entry, withSummary: true });
     } catch (err) {
-      if (isNetworkError(err)) {
-        store.queue = [...store.queue, entry];
-        toast('Offline: saved on this phone and will send when you\'re back online.');
-      } else { error.show(err.message); save.disabled = false; return; }
+      if (!isNetworkError(err)) {
+        save.disabled = false;
+        save.textContent = 'Save';
+        return error.show(err.message);
+      }
+      store.queue = [...store.queue, entry];
+      r.message = 'Offline: saved on this phone and will send when you\'re back online.';
     }
-    go('home');
+    localStorage.setItem('ft.method', draft.method);
+    localStorage.setItem('ft.card', draft.card);
+    if (state.draft === draft) state.draft = null;
+    toast(r.message || 'Saved.');
+    const loaded = !!r.summary && !store.queue.length && !store.edits.length;
+    if (loaded) showSummary(r.summary);
+    if (state.tab === 'add') go('home', loaded);
   });
   return form;
 }
@@ -1348,10 +1852,9 @@ function Connect() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(url.value.trim())) {
-      url.focus();
-      return error.show('The URL should look like https://script.google.com/macros/s/…/exec, with no /u/0/ in it.');
+      return error.show('The URL should look like https://script.google.com/macros/s/…/exec, with no /u/0/ in it.', url);
     }
-    if (!token.value.trim()) { token.focus(); return error.show('Paste your token.'); }
+    if (!token.value.trim()) return error.show('Paste your token.', token);
     store.save(url.value, token.value);
     save.disabled = true;
     try { await api('categories'); go('home'); } catch (err) { error.show(err.message); save.disabled = false; }
@@ -1360,7 +1863,7 @@ function Connect() {
 }
 
 function Settings() {
-  const failed = store.failed;
+  const failed = store.failed, waiting = store.queue.length + store.edits.length;
   const failedList = failed.length ? [
     h('div', { class: 'section-title' }, 'Couldn\'t be sent'),
     h('div', { class: 'list' }, failed.map((f) => h('div', { class: 'row' },
@@ -1377,11 +1880,16 @@ function Settings() {
         } }, 'Discard')))))] : [];
   return h('div', {}, header('Settings', store.demo ? 'Demo mode' : 'Connected to your sheet'),
     h('div', { class: 'list' },
-      row('Waiting to send', String(store.queue.length + store.edits.length)),
+      waiting ? row('Waiting to send', String(waiting)) : null,
+      h('button', { class: 'row', type: 'button', onclick: async () => {
+        go('home', true);
+        if (await loadSummary({ andReview: true })) toast('Up to date.');
+      } },
+        h('span', { class: 'label' }, 'Refresh from sheet'), h('span', { class: 'chevron' }, '›')),
       h('button', { class: 'row', type: 'button', onclick: () => go('connect') },
         h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), h('span', { class: 'chevron' }, '›'))),
     ...failedList,
-    h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button', onclick: disconnect },
+    h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary leave', type: 'button', onclick: disconnect },
       'Disconnect this phone')));
 }
 
@@ -1399,7 +1907,7 @@ function disconnect() {
   if (!confirm('Remove the URL and token from this phone?' + warning)) return;
   store.clear();
   reviewCards.clear();
-  Object.assign(state, { summary: null, review: null, categories: null, offline: false, error: '', reviewError: '' });
+  Object.assign(state, { summary: null, review: null, categories: null, offline: false, error: '', reviewError: '', draft: null });
   setBadge(0);
   go('connect');
 }
@@ -1408,7 +1916,17 @@ function disconnect() {
 
 let summaryRun = 0;
 
-async function loadSummary() {
+/** Shows new totals and keeps them for the next time the app opens. Any refresh still on its way is now out of date. */
+function showSummary(s) {
+  summaryRun++;
+  Object.assign(state, { summary: s, offline: false, error: '' });
+  if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
+  setBadge(s.review.count);
+  if (state.tab === 'home') render();
+}
+
+/** Sends what's waiting, then fetches the totals (and the review list, in the same trip). Resolves to true if it worked. */
+async function loadSummary({ andReview = false } = {}) {
   const run = ++summaryRun;
   if (!state.summary) {
     try { state.summary = JSON.parse(localStorage.getItem('ft.summary') || 'null'); } catch { /* ignore */ }
@@ -1416,46 +1934,47 @@ async function loadSummary() {
   }
   try {
     await flushQueue();
-    await flushEdits();   // so the totals include what you just changed
-    const s = await api('summary');
-    if (run !== summaryRun) return;   // a newer refresh is on its way
-    state.summary = s;
-    state.offline = false;
-    state.error = '';
-    if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
-    setBadge(s.review.count);
+    let summary = await flushEdits();   // so the totals include what you just changed
+    if (summary) {
+      if (andReview) loadReview();
+    } else if (andReview) {
+      const started = Date.now(), r = await api('home');
+      takeReview(r.review, started);
+      summary = r.summary;
+    } else summary = await api('summary');
+    if (run === summaryRun) showSummary(summary);   // unless a newer refresh is on its way
+    return true;
   } catch (err) {
-    if (run !== summaryRun) return;
-    if (isNetworkError(err)) {
-      state.offline = !!state.summary;
-      state.error = state.summary ? '' : 'You\'re offline. Your numbers will show once you\'re connected.';
-    } else {
-      state.offline = false;
-      state.error = err.message;
-    }
+    if (run !== summaryRun) return false;
+    const offline = isNetworkError(err);
+    state.offline = offline && !!state.summary;
+    state.error = !offline ? err.message : state.summary ? '' : 'You\'re offline. Your numbers will show once you\'re connected.';
+    if (state.tab === 'home') render();
+    return false;
   }
-  if (state.tab === 'home') render();
+}
+
+/** Uses a review list asked for at `started`, leaving out spends you've dealt with since. */
+function takeReview(r, started) {
+  const waiting = new Set(store.edits.map((e) => e.id));
+  r.items = r.items.filter((x) => !waiting.has(x.id) && !(handled.get(x.id) >= started));
+  state.review = r;
+  if (r.ranked.length) state.categories = store.categories = r.ranked;
+  state.reviewError = '';
+  setBadge(r.items.length);
 }
 
 async function loadReview() {
-  const started = Date.now();
-  const shown = (r) => JSON.stringify([r && r.items, state.reviewError]);
-  const before = shown(state.review);
+  const shown = () => JSON.stringify([state.review?.items, state.reviewError]);
+  const started = Date.now(), before = shown();
   try {
-    const r = await api('review');
-    // Leave out spends you dealt with while this list was on its way.
-    const waiting = new Set(store.edits.map((e) => e.id));
-    r.items = r.items.filter((x) => !waiting.has(x.id) && !(handled.get(x.id) >= started));
-    state.review = r;
-    if (r.ranked.length) store.categories = r.ranked;
-    state.reviewError = '';
-    setBadge(state.review.items.length);
+    takeReview(await api('review'), started);
   } catch (err) {
     // Keep what was already shown (or nothing), never a false "All caught up".
     state.reviewError = isNetworkError(err) ? 'You\'re offline. Try again when you\'re connected.' : err.message;
   }
   // Nothing new: leave the screen alone, so whatever you're typing or tapping isn't interrupted.
-  if (state.tab === 'review' && shown(state.review) !== before) render();
+  if (state.tab === 'review' && shown() !== before) render();
 }
 
 // ------------------------------------------------------------------ demo data
@@ -1463,15 +1982,22 @@ async function loadReview() {
 const demo = (() => {
   const cats = DEFAULT_CATEGORIES;
   const review = [
-    { id: 'd1', date: '2026-12-20', time: '12:41', merchant: 'KOPITIAM SQUARE', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 6.8, amountMine: null, note: '', category: '', suggested: 'Meals' },
-    { id: 'd2', date: '2026-12-19', time: '20:15', merchant: 'SUSHIRO BUGIS', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 64.2, amountMine: null, note: '', category: '', suggested: '' },
-    { id: 'd3', date: '2026-12-18', time: '09:02', merchant: 'LAWSON SHIBUYA', method: 'Apple Pay', card: 'YouTrip', amountPaid: null, amountMine: null, note: 'Paid ¥1,280: enter the SGD amount in amount_paid', category: '', suggested: '' },
+    { id: 'd1', source: 'shortcut-applepay', date: '2026-12-20', time: '12:41', merchant: 'KOPITIAM SQUARE', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 6.8, amountMine: null, note: '', category: '', suggested: 'Meals' },
+    { id: 'd2', source: 'shortcut-applepay', date: '2026-12-19', time: '20:15', merchant: 'SUSHIRO BUGIS', method: 'Apple Pay', card: 'SC JumpStart', amountPaid: 64.2, amountMine: null, note: '', category: '', suggested: '' },
+    { id: 'd3', source: 'shortcut-applepay', date: '2026-12-18', time: '09:02', merchant: 'LAWSON SHIBUYA', method: 'Apple Pay', card: 'YouTrip', amountPaid: null, amountMine: null, note: 'Paid ¥1,280: enter the SGD amount in amount_paid', category: '', suggested: '' },
   ];
   const summary = {
     ok: true, month: 'Dec 2026', today: '2026-12-20',
-    income: 1540, investments: 200, goals: 0, toBudget: 1340,
-    split: { savings: { pct: 0.5, amount: 670 }, food: { pct: 0.25, amount: 335 }, variable: { pct: 0.25, amount: 335 } },
-    variable: { budget: 335, committed: 311.08, other: 18.4, free: 5.52, warning: 'Recurring items take more than half of Variable' },
+    income: 1540, investments: 200, goals: 160, toBudget: 1180, goalsExtra: 0, goalsBack: 0,
+    edit: { month: '2026-12',
+      income: [{ row: 2, name: 'Internship allowance', amount: 1000, cpf: false }, { row: 3, name: 'Part-time', amount: 600, cpf: true }],
+      investments: [{ row: 2, name: 'Syfe', amount: 200 }] },
+    goalList: [{ id: 'g1', name: 'Japan trip', target: 2400, by: '2027-11', savedBefore: 480, saved: 640, spent: 380, left: 260, coveredBefore: 0, back: 0, finished: false, amount: 160, own: null,
+      need: 160, reached: false, overdue: false, tooMuch: false, reachableBy: '' }],
+    cpf: { year: 2026, month: { total: 162, employee: 60, employer: 102, ordinary: 100.72, special: 26.26, medisave: 35.02 },
+      ytd: { total: 324, employee: 120, employer: 204, ordinary: 201.44, special: 52.52, medisave: 70.04 } },
+    split: { savings: { pct: 0.5, amount: 510 }, food: { pct: 0.25, amount: 335 }, variable: { pct: 0.25, amount: 335 } },
+    variable: { budget: 335, committed: 311.08, other: 48.4, free: -24.48, warning: 'Recurring items take more than half of Variable' },
     food: {
       budget: 335, spent: 241.3, left: 93.7,
       weeks: [
@@ -1482,26 +2008,93 @@ const demo = (() => {
       thisWeek: { week: 'W3', left: 12.84, daysLeft: 1, perDay: 12.84 },
     },
     review: { count: review.length, amount: 71 },
-    saved: 769.22,
+    saved: 579.22,
     recent: [
       { id: 'r1', date: '2026-12-20', merchant: 'KOPITIAM SQUARE', category: '', amount: 6.8, status: 'new', method: 'Apple Pay' },
       { id: 'r2', date: '2026-12-19', merchant: 'NTUC FAIRPRICE', category: 'Groceries', amount: 23.45, status: 'confirmed', method: 'Apple Pay' },
       { id: 'r3', date: '2026-12-19', merchant: 'PayLah', category: 'Drinks & Snacks', amount: 5.6, status: 'confirmed', method: 'PayLah' },
+      { id: 'r7', date: '2026-12-18', merchant: 'SCOOT', category: 'Japan trip', amount: 380, status: 'confirmed', method: 'Card' },
       { id: 'r4', date: '2026-12-18', merchant: 'GRAB *RIDE', category: 'Transport', amount: 12.4, status: 'confirmed', method: 'Apple Pay' },
       { id: 'r5', date: '2026-12-17', merchant: 'PAPA FAMILY PTE. LTD.', category: 'Meals', amount: 6.7, status: 'confirmed', method: 'PayLah' },
-      { id: 'r6', date: '2026-12-16', merchant: 'SHOPEE', category: 'Shopping', amount: 18.4, status: 'confirmed', method: 'Card' },
+      { id: 'r6', date: '2026-12-16', merchant: 'SHOPEE', category: 'Shopping', amount: 48.4, status: 'confirmed', method: 'Card' },
     ],
   };
   summary.recent.forEach((t) => Object.assign(t, { time: '', card: '', source: 'app', note: '', split: false, amountPaid: t.amount, amountMine: null }));
-  return { cats, review, summary };
+  // What each spend counts towards, so goals follow as you tag them.
+  const spends = Object.fromEntries(summary.recent.map((t) => [t.id, { category: t.category, amount: t.amount }]));
+  return { cats, review, summary, spends };
 })();
+
+/** Sample-data version of the sheet's month and goal changes. */
+function demoMonth(action, data) {
+  const s = demo.summary, e = s.edit;
+  const merge = (rows, changes = []) => changes.forEach((c) => {
+    const r = rows.find((x) => c.row && x.row === c.row);
+    if (r) r.amount = c.amount; else if (c.amount > 0) rows.push({ row: rows.length + 10, name: c.name, amount: c.amount, cpf: false });
+  });
+  if (action === 'goal') {
+    const old = s.goalList.find((g) => g.id === data.id);
+    if (demo.cats.concat(s.goalList.filter((x) => x !== old).map((x) => x.name)).some((n) => n.toLowerCase() === data.name.toLowerCase())) {
+      throw new Error(`"${data.name}" is already a category or goal. Choose another name.`);
+    }
+    if (old) Object.values(demo.spends).concat(s.recent).forEach((t) => { if (t.category === old.name) t.category = data.name; });
+    const g = { id: data.id, name: data.name, target: data.target, by: data.by, savedBefore: data.saved };
+    if (old) Object.assign(old, g); else s.goalList.push({ own: null, finished: false, amount: 0, coveredBefore: 0, ...g });
+  }
+  if (action === 'goalFinish') s.goalList.find((g) => g.id === data.id).finished = !data.undo;
+  if (action === 'goalRemove') s.goalList = s.goalList.filter((g) => g.id !== data.id);
+  merge(e.income, data.income);
+  merge(e.investments, data.investments);
+  (data.goals || []).forEach((c) => {
+    s.goalList.find((x) => x.id === c.id).own = c.amount;
+  });
+  if (data.split) ['savings', 'food', 'variable'].forEach((k, i) => { s.split[k].pct = data.split[i]; });
+  s.income = e.income.reduce((t, r) => t + takeHome(r.amount, r.cpf), 0);
+  s.investments = e.investments.reduce((t, r) => t + r.amount, 0);
+  const base = s.income - s.investments;
+  s.goalList.forEach((g) => {
+    g.need = g.finished ? 0 : monthlyNeed(g.target - g.savedBefore, g.by, e.month);
+    g.spent = cents(Object.values(demo.spends).filter((t) => t.category === g.name).reduce((t, x) => t + (x.amount || 0), 0));
+  });
+  const { amounts, extra, back, total } = shareGoals(s.goalList, base * s.split.savings.pct);
+  s.goalList.forEach((g, i) => {
+    const pool = base * s.split.savings.pct;
+    Object.assign(g, { amount: amounts[i], saved: g.savedBefore + amounts[i], overdue: false, tooMuch: g.need > pool });
+    g.left = cents(g.saved - g.spent);
+    g.back = g.finished ? Math.max(g.left, 0) : 0;
+    g.reached = g.saved >= g.target;
+    const n = 2026 * 12 + 11 + Math.ceil((g.target - g.savedBefore) / pool) - 1;
+    g.reachableBy = g.tooMuch && pool > 0 ? `${Math.floor(n / 12)}-${pad2(n % 12 + 1)}` : '';
+  });
+  Object.assign(s, { goals: total, goalsExtra: extra, goalsBack: back, toBudget: base - total });
+  Object.entries(s.split).forEach(([k, x]) => { x.amount = base * x.pct - (k === 'savings' ? total : 0); });
+  s.variable.budget = s.split.variable.amount;
+  s.variable.free = s.variable.budget - s.variable.committed - s.variable.other;
+  s.food.budget = s.split.food.amount;
+  s.food.left = s.food.budget - s.food.spent;
+  s.saved = s.split.savings.amount + s.food.left + s.variable.free;
+  return JSON.parse(JSON.stringify(s));
+}
 
 async function demoApi(action, data) {
   await new Promise((r) => setTimeout(r, 250));
+  const summary = () => ({ ...demoMonth(action, data), review: { ...demo.summary.review, count: demo.review.length } });
+  const review = () => ({ ok: true, items: demo.review.slice(), ranked: demo.cats });
+  if (['summary', 'month', 'goal', 'goalRemove', 'goalFinish'].includes(action)) return summary();
+  if (action === 'review') return review();
+  if (action === 'home') return { ok: true, summary: summary(), review: review() };
+  const result = demoSpend(action, data);
+  return data.withSummary ? { ...result, summary: summary() } : result;
+}
+
+/** Sample-data version of the sheet's changes to one spend. */
+function demoSpend(action, data) {
   if (action === 'categories') return { ok: true, categories: demo.cats };
-  if (action === 'summary') return { ...demo.summary, review: { ...demo.summary.review, count: demo.review.length } };
-  if (action === 'review') return { ok: true, items: demo.review.slice(), ranked: demo.cats };
   const recent = demo.summary.recent.find((x) => x.id === data.id);
+  const spend = demo.spends[data.id] ||= { amount: demo.review.find((x) => x.id === data.id)?.amountPaid };
+  if (action === 'delete') delete demo.spends[data.id];
+  if (action === 'update') Object.assign(spend, 'category' in data && { category: data.category },
+    'amountPaid' in data && { amount: Number(data.amountPaid) }, data.amountMine && { amount: Number(data.amountMine) });
   if (action === 'instalment') {
     const p = instalmentPlan(data.total, data.first, data.until);
     if (recent) Object.assign(recent, { split: true, amount: 0, category: data.category, status: 'confirmed',
@@ -1537,18 +2130,23 @@ async function demoApi(action, data) {
 })();
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
-window.addEventListener('online', () => { if (state.tab === 'home') loadSummary(); else flushEdits(); });
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
-  if (state.tab === 'home' && state.summary) loadSummary(); else flushEdits();
-});
+/** Back in the app, or back online: send what's waiting and refresh what's on screen. */
+async function wake() {
+  if (state.tab === 'connect') return;
+  if (state.tab === 'home') return void loadSummary();
+  await flushQueue();
+  await flushEdits();
+  if (state.tab === 'review') loadReview();
+}
+window.addEventListener('online', wake);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseEdits(); else wake(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
 if (!store.demo && (!store.url || !store.token)) go('connect');
-else { go('home'); if (!store.demo) loadReview().then(() => { state.tab === 'home' && render(); }); }
+else { go('home', true); loadSummary({ andReview: true }); }
   </script>
 </body>
 </html>
