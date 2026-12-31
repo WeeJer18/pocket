@@ -256,13 +256,22 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .review-head .amount { font-size: 20px; font-weight: 600; white-space: nowrap; }
 .review-note { margin: 8px 0 0; }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+/* Category tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 14px; }
+.tile {
+  display: grid; justify-items: center; align-content: center; gap: 4px; min-block-size: 66px; padding: 8px 0; border: 0; border-radius: 12px;
+  background: var(--fill); font-size: 11px; line-height: 1.2; letter-spacing: -.02em; text-align: center; overflow-wrap: anywhere; cursor: pointer;
+}
+.tile-icon { display: grid; place-items: center; height: 24px; color: var(--color); font-size: 18px; font-weight: 600; }
+.tile svg { width: 23px; height: 23px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tile[aria-pressed="true"] { background: var(--tint); color: #fff; }
+.tile[aria-pressed="true"] .tile-icon { color: #fff; }
+@media (max-width: 359px) { .tiles { gap: 4px; } .tile { font-size: 9.5px; } }
+
 .chip {
   border: 0; background: var(--fill); border-radius: 999px; padding: 7px 14px;
   font-size: 15px; cursor: pointer;
 }
-.chip[aria-pressed="true"] { background: var(--tint); color: #fff; }
-.chip.more { background: none; color: var(--tint); }
 
 .field { display: flex; align-items: center; gap: 12px; background: var(--fill); border-radius: 10px; padding: 0 12px; margin-bottom: 12px; }
 .field label { color: var(--secondary); font-size: 15px; white-space: nowrap; }
@@ -277,13 +286,12 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .card fieldset.group > legend { margin-left: 0; }
 .review-card fieldset.group { margin-top: 14px; }
 .review-card fieldset.group > legend { margin: 0; }
-.review-card .chips { margin-top: 8px; }
 
 .error { color: var(--red-text); font-size: 15px; margin: 0 4px 12px; }
 .banner.error-banner { color: var(--red-text); }
 /* An error sits right under the field it's about. */
 .field + .error { margin: -4px 12px 12px; }
-.amount-input + .error { text-align: center; margin: 0 0 8px; }
+.amount-input + .error { text-align: center; margin: -8px 0 16px; }
 .help { color: var(--secondary); font-size: 15px; margin: 0 4px 16px; }
 .actions-row.spaced { margin-top: 24px; }
 .field input::placeholder { color: var(--secondary); opacity: 1; }
@@ -301,7 +309,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 /* Add screen */
 .amount-input {
   display: block; width: 100%; border: 0; background: none; outline: none;
-  font-size: 56px; font-weight: 700; text-align: center; padding: 8px 0;
+  font-size: 56px; font-weight: 700; text-align: center; padding: 8px 0; margin: 8px 0 20px;
 }
 .amount-input::placeholder { color: var(--secondary); opacity: 0.5; }
 .segmented { display: grid; background: var(--fill); border-radius: 9px; padding: 2px; margin: 8px 0 4px; }
@@ -327,7 +335,6 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .sheet .icon-btn { flex-shrink: 0; color: var(--secondary); }
 .sheet .help { margin: 12px 0; }
 .sheet fieldset.group > legend { margin: 8px 0 0; }
-.sheet .chips { margin-top: 8px; }
 .field.fixed { justify-content: space-between; min-height: 44px; background: none; }
 .field.fixed span:first-child { color: var(--secondary); font-size: 15px; }
 .field input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
@@ -384,7 +391,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 /* Tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 6px var(--safe-right) calc(var(--safe-bottom) + 6px) var(--safe-left);
   background: var(--bar);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -515,6 +522,10 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>
       <span>Add</span>
     </button>
+    <button type="button" data-tab="cards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm-2 4h20v2.5H2zm3 5.2v1.6h5v-1.6z"/></svg>
+      <span>Cards</span>
+    </button>
   </nav>
 
   <div class="toasts" role="region" aria-label="Notifications"></div>
@@ -536,7 +547,7 @@ const store = {
   },
   setDemo(on) { on ? localStorage.setItem('ft.demo', '1') : localStorage.removeItem('ft.demo'); },
   clear() {
-    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.edits', 'ft.categories', 'ft.method', 'ft.card']
+    ['ft.url', 'ft.token', 'ft.demo', 'ft.summary', 'ft.queue', 'ft.failed', 'ft.edits', 'ft.categories', 'ft.buckets', 'ft.method', 'ft.card']
       .forEach((k) => localStorage.removeItem(k));
   },
   list(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
@@ -552,11 +563,16 @@ const store = {
   // Last category list, so Add works offline.
   get categories() { const c = this.list('ft.categories'); return c.length ? c : null; },
   set categories(c) { localStorage.setItem('ft.categories', JSON.stringify(c)); },
+  // Which budget each category counts towards, in the sheet's order: {name: 'Food' | 'Variable' | 'Goal'}.
+  get buckets() { try { return JSON.parse(localStorage.getItem('ft.buckets')); } catch { return null; } },
+  set buckets(b) { localStorage.setItem('ft.buckets', JSON.stringify(b)); },
 };
 
 // Used when the category list has never loaded on this phone.
-const DEFAULT_CATEGORIES = ['Meals', 'Groceries', 'Drinks & Snacks', 'Transport', 'Shopping', 'Entertainment', 'Bills',
-  'Software & AI', 'Health & Fitness', 'Personal Care', 'Gift', 'Hobbies', 'Travel', 'Others'];
+const DEFAULT_BUCKETS = { 'Meals': 'Food', 'Groceries': 'Food', 'Drinks & Snacks': 'Food', 'Transport': 'Variable', 'Shopping': 'Variable',
+  'Entertainment': 'Variable', 'Bills': 'Variable', 'Software & AI': 'Variable', 'Health & Fitness': 'Variable', 'Personal Care': 'Variable',
+  'Gift': 'Variable', 'Hobbies': 'Variable', 'Travel': 'Variable', 'Others': 'Variable' };
+const DEFAULT_CATEGORIES = Object.keys(DEFAULT_BUCKETS);
 
 if (new URLSearchParams(location.search).has('demo')) store.setDemo(true);
 
@@ -637,7 +653,7 @@ function releaseEdits(key) {
 }
 
 /**
- * Sends waiting edits one at a time. On Home, the last one also brings back the new totals, which saves a second trip.
+ * Sends waiting edits one at a time. On Home and Cards, the last one also brings back the new totals, which saves a second trip.
  * Resolves to those totals, or null.
  */
 const flushEdits = shared(async () => {
@@ -650,7 +666,7 @@ const flushEdits = shared(async () => {
     let refused = '';
     totals = null;
     try {
-      const last = waiting.length === 1 && state.tab === 'home';
+      const last = waiting.length === 1 && showsTotals();
       totals = (await api(action, last ? { ...data, withSummary: true } : data)).summary || null;
     } catch (err) {
       if (!givesUp({ tries }, err)) { store.edits = countTry(store.edits, same, err); return null; }
@@ -708,7 +724,7 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-// The small logo in Home's top bar. Made once and reused on every redraw, so it never
+// The small logo in the top bar. Made once and reused on every redraw, so it never
 // reloads (a fresh <img> is blank for a moment while it decodes, which looked like a flicker).
 const BRAND_LOGO = h('img', { src: './icons/icon-192.png', alt: '', width: '28', height: '28', decoding: 'sync' });
 
@@ -865,33 +881,84 @@ function ring(fraction, color, icon) {
   return h('span', { class: 'ring-graphic', html: svg });
 }
 
+/** Each ring keeps its own colour, so you can tell them apart; red means over. */
+const RING_COLORS = { food: 'var(--green)', savings: 'var(--savings)', variable: 'var(--orange)' };
+
+// Line icons for the usual categories (Lucide shapes, ISC licence). Any other category shows its first letter.
+const CATEGORY_ICONS = {
+  'Meals': RING_ICONS.food,
+  'Groceries': '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  'Drinks & Snacks': '<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+  'Transport': '<path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M9 18h5"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',
+  'Shopping': RING_ICONS.variable,
+  'Entertainment': '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/>',
+  'Bills': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/>',
+  'Software & AI': '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9M20 16H4M20 16l1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
+  'Health & Fitness': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7ZM3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  'Personal Care': '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+  'Gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  'Hobbies': '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/>',
+  'Travel': '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  'Others': '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42zM7.5 7.5h.01"/>',
+};
+const GOAL_ICON = '<path d="M4 22v-7M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>';
+const ALL_ICON = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>';
+
+// Icons take the colour of the budget's ring; goals are paid from Savings.
+const BUCKET_COLORS = { Food: RING_COLORS.food, Variable: RING_COLORS.variable, Goal: RING_COLORS.savings };
+const openGoals = () => (state.summary?.goalList || []).filter((g) => !g.finished).map((g) => g.name);
+const bucketOf = (name) => (openGoals().includes(name) ? 'Goal' : (store.buckets || DEFAULT_BUCKETS)[name] || 'Variable');
+
+/** One square category button: an icon in its budget's colour, and the name. */
+function categoryTile(name, selected, onclick) {
+  const bucket = bucketOf(name), icon = bucket === 'Goal' ? GOAL_ICON : CATEGORY_ICONS[name];
+  return h('button', { class: 'tile', type: 'button', 'aria-pressed': String(name === selected), style: `--color: ${BUCKET_COLORS[bucket]}`, onclick },
+    icon ? h('span', { class: 'tile-icon', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24">${icon}</svg>` })
+      : h('span', { class: 'tile-icon', 'aria-hidden': 'true' }, name.trim().charAt(0).toUpperCase()),
+    h('span', {}, name));
+}
+
+const TILES = 7;   // with All, two rows of four
+
 /**
- * Category chips: the 6 most used (plus the selected one), your open goals, then "More" for the rest.
- * `onPick(name)` runs when a chip is chosen.
+ * Picks a category: your open goals and most used categories as tiles, and All for the rest.
+ * `onPick(name)` runs when one is chosen.
  */
-function categoryChips(ranked, selected, onPick) {
-  const goals = (state.summary?.goalList || []).filter((g) => !g.finished).map((g) => g.name);
-  ranked = ranked.filter((n) => !goals.includes(n));
-  const top = ranked.slice(0, 6);
-  if (selected && ![...top, ...goals].includes(selected)) top.push(selected);
-  top.push(...goals);
-  const chips = h('div', { class: 'chips' });
-  const chip = (name) => h('button', {
-    class: 'chip', type: 'button', 'aria-pressed': String(name === selected),
-    onclick: (e) => {
-      selected = name;
-      chips.querySelectorAll('.chip[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
-      onPick(name);
-    },
-  }, name);
-  chips.append(...top.map(chip));
-  const rest = ranked.filter((n) => !top.includes(n));
-  if (rest.length) {
-    const more = h('button', { class: 'chip more', type: 'button' }, 'More…');
-    more.addEventListener('click', () => { more.replaceWith(...rest.map(chip)); });
-    chips.append(more);
-  }
-  return chips;
+function categoryPicker(ranked, selected, onPick) {
+  const goals = openGoals().slice(0, 2);
+  const shown = [...ranked.filter((n) => !openGoals().includes(n)).slice(0, TILES - goals.length), ...goals];
+  const tiles = h('div', { class: 'tiles' });
+  const choose = (name) => {
+    selected = name;
+    draw();
+    tiles.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    tiles.dispatchEvent(new Event('input', { bubbles: true }));   // so a sheet knows something changed
+    onPick(name);
+  };
+  const draw = () => {
+    // One picked from All takes the place of the least used tile, so it's always in view.
+    if (selected && !shown.includes(selected)) shown[Math.max(shown.length - goals.length - 1, 0)] = selected;
+    tiles.replaceChildren(...shown.map((n) => categoryTile(n, selected, () => choose(n))),
+      h('button', { class: 'tile', type: 'button', 'aria-label': 'All categories', style: '--color: var(--tint)', onclick: () => openCategories(selected, choose) },
+        h('span', { class: 'tile-icon', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24">${ALL_ICON}</svg>` }), h('span', {}, 'All')));
+  };
+  draw();
+  return tiles;
+}
+
+/** Every category under its budget, always in the sheet's order. Choosing one closes the sheet. */
+function openCategories(selected, onPick) {
+  const dialog = openSheet();
+  const goals = openGoals(), known = knownCategories();
+  const order = Object.keys(store.buckets || DEFAULT_BUCKETS);
+  const names = [...order.filter((n) => known.includes(n)), ...known.filter((n) => !order.includes(n))].filter((n) => !goals.includes(n));
+  const section = (title, list) => (list.length ? group(title, h('div', { class: 'tiles' },
+    list.map((n) => categoryTile(n, selected, () => { dialog.close(); onPick(n); })))) : null);
+  dialog.append(...[sheetHead(dialog, 'Category'),
+    section('Food', names.filter((n) => bucketOf(n) === 'Food')),
+    section('Variable', names.filter((n) => bucketOf(n) !== 'Food')),
+    section('Goals', goals)].filter(Boolean));
+  dialog.showModal();
 }
 
 /** A fieldset with a visible legend around a group of controls. */
@@ -905,9 +972,6 @@ function field(labelText, input) {
   return h('div', { class: 'field' }, h('label', { for: input.id }, labelText), input);
 }
 
-/** Each ring keeps its own colour, so you can tell them apart; red means over. */
-const RING_COLORS = { food: 'var(--green)', savings: 'var(--savings)', variable: 'var(--orange)' };
-
 // ------------------------------------------------------------------ screens
 
 /** Draws the current screen. `toTop` scrolls up; data refreshes keep your place. */
@@ -919,35 +983,55 @@ function render(toTop = false) {
   document.querySelector('.tabbar').hidden = state.tab === 'connect';
   const app = document.getElementById('app');
   const focused = document.activeElement;
-  app.replaceChildren(({ home: Home, review: Review, add: Add, connect: Connect, settings: Settings })[state.tab]());
+  app.replaceChildren(({ home: Home, review: Review, add: Add, cards: Cards, connect: Connect, settings: Settings })[state.tab]());
   // A reused element (a review card you're filling in) loses focus when it's put back.
   if (app.contains(focused) && focused !== document.activeElement) focused.focus({ preventScroll: true });
   if (toTop) window.scrollTo(0, 0);
 }
 
-/** Opens a screen. Home and Review fetch fresh numbers, unless `loaded` says they're already here. */
+/** Home and Cards both show the numbers in state.summary. */
+const showsTotals = () => state.tab === 'home' || state.tab === 'cards';
+
+/** Opens a screen. Home, Cards and Review fetch fresh numbers, unless `loaded` says they're already here. */
 function go(tab, loaded = false) {
   state.tab = tab;
   releaseEdits();
   render(true);
   // Straight away, so the phone treats it as part of your tap and opens the keyboard.
   if (tab === 'add' && !state.draft?.amount) document.getElementById('add-amount').focus({ preventScroll: true });
-  if (tab === 'home' && !loaded) loadSummary();
+  if (showsTotals() && !loaded) loadSummary();
   if (tab === 'review') loadReview();
 }
 
-/** iOS-style large title; any buttons sit in their own row above it, aligned right. */
-function header(title, subtitle, ...buttons) {
-  return h('header', { class: 'header' + (buttons.length ? ' has-actions' : '') },
-    buttons.length ? h('div', { class: 'topbar' },
-      h('div', { class: 'brand' },
-        BRAND_LOGO, h('span', {}, 'Pockets')),
-      h('div', { class: 'actions' }, buttons)) : null,
+/** The bar with the logo, light/dark and Settings buttons, then an iOS-style large title. */
+function header(title, subtitle, bar = true) {
+  return h('header', { class: 'header' + (bar ? ' has-actions' : '') },
+    bar ? h('div', { class: 'topbar' },
+      h('div', { class: 'brand' }, BRAND_LOGO, h('span', {}, 'Pockets')),
+      h('div', { class: 'actions' }, themeButton(), iconButton('gear', 'Settings', () => go('settings')))) : null,
     h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null));
 }
 
 function iconButton(name, label, onclick) {
   return h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick, html: ICONS[name] });
+}
+
+/** Messages above the numbers on Home and Cards. */
+function notices() {
+  return [
+    store.demo ? h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.') : null,
+    state.offline ? h('div', { class: 'banner' }, 'Offline: showing the last update.') : null,
+    state.error ? h('div', { class: 'banner error-banner', role: 'alert' }, state.error) : null].filter(Boolean);
+}
+
+/** What shows when there are no numbers yet: a way to try again, or a placeholder while they load. */
+function noNumbers() {
+  if (!state.error) return [h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })];
+  return [h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => {
+    state.error = '';
+    render();
+    loadSummary({ andReview: true });
+  } }, 'Try again'))];
 }
 
 function Home() {
@@ -956,13 +1040,9 @@ function Home() {
   const today = s && s.today ? new Date(s.today + 'T00:00:00') : new Date();
   const title = s ? s.month.split(' ')[0] : today.toLocaleDateString('en-SG', { month: 'long' });
   const sub = today.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
-  const wrap = h('div', {}, header(longMonth(title), sub,
-    themeButton(),
-    iconButton('gear', 'Settings', () => go('settings'))));
+  const wrap = h('div', {}, header(longMonth(title), sub));
 
-  if (store.demo) wrap.append(h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.'));
-  if (state.offline) wrap.append(h('div', { class: 'banner' }, 'Offline: showing the last update.'));
-  if (state.error) wrap.append(h('div', { class: 'banner error-banner', role: 'alert' }, state.error));
+  wrap.append(...notices());
   const failed = store.failed.length;
   if (failed) {
     wrap.append(h('div', { class: 'list' }, h('button', { class: 'row warning', type: 'button', onclick: () => go('settings') },
@@ -970,13 +1050,7 @@ function Home() {
       h('span', { class: 'chevron' }, '›'))));
   }
   if (!s) {
-    wrap.append(...(state.error
-      ? [h('div', { class: 'actions-row' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => {
-        state.error = '';
-        render();
-        loadSummary({ andReview: true });
-      } }, 'Try again'))]
-      : [h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })]));
+    wrap.append(...noNumbers());
     return wrap;
   }
 
@@ -1026,8 +1100,10 @@ function Home() {
   wrap.append(h('div', { class: 'section-title with-action' }, h('span', {}, 'This month'),
     s.edit ? h('button', { class: 'text-btn', type: 'button', 'aria-label': 'Edit this month', onclick: openEditMonth }, 'Edit') : null),
   h('div', { class: 'list' },
-    row('Inflow', fmt(s.income)),
-    row('Investment', fmt(s.investments)),
+    row('Inflow', fmt(s.income), receivedNote(s, 'pay')),
+    receivedRows(s, 'pay'),
+    row('Investment', fmt(s.investments), receivedNote(s, 'investment')),
+    receivedRows(s, 'investment'),
     s.goalList?.length ? row('Goals', fmt(s.goals), goalsNote(s)) : null,
     row(`Savings (${pct(s.split.savings.pct)})`, fmt(s.split.savings.amount),
       s.goals > 0 ? `After ${fmt(s.goals)} to goals` : s.goals < 0 ? `Includes ${fmt(-s.goals)} back from goals` : null),
@@ -1142,7 +1218,7 @@ async function saveSheet(dialog, button, error, action, data, message) {
     dialog.close();
     showSummary(s);
     toast(message);
-    // A goal is also a category, so the review cards need new chips.
+    // A goal is also a category, so the review cards need new tiles.
     if (action.startsWith('goal')) { reviewCards.clear(); loadReview(); }
   } catch (err) {
     error.show(saveError(err));
@@ -1277,7 +1353,7 @@ function openEditMonth() {
   amounts.forEach((i) => i.addEventListener('input', () => { error.show(''); update(); }));
   shares.forEach((x) => x.input.addEventListener('input', () => { error.show(''); move(x); update(); }));
 
-  const form = h('form', { novalidate: true, 'aria-labelledby': 'sheet-title' },
+  const form = h('form', { novalidate: true, 'aria-labelledby': dialog.titleId },
     sheetHead(dialog, `Edit ${longMonth(s.month.split(' ')[0])}`, 'Goals and split are for this month only'),
     group('Inflow', inflow.map((r) => field(r.name + (r.cpf ? ' (before CPF)' : ''), r.input))),
     group('Investment', invest.map((r) => field(r.name, r.input)),
@@ -1346,7 +1422,7 @@ function openGoal(g) {
   };
   [name, target, by, saved].forEach((i) => i.addEventListener('input', () => { error.show(''); update(); }));
 
-  const form = h('form', { novalidate: true, 'aria-labelledby': 'sheet-title' },
+  const form = h('form', { novalidate: true, 'aria-labelledby': dialog.titleId },
     sheetHead(dialog, g ? g.name : 'New goal', g ? 'Pick this goal on a spend to pay from it' : 'Set aside from Savings every month'),
     g ? potRows(g) : null,
     field('Name', name), field('Amount to save', target), field('Reach it by', by), field('Already saved', saved),
@@ -1377,6 +1453,43 @@ function openGoal(g) {
   dialog.showModal();
 }
 
+/** Small text under Inflow or Investment for what has arrived as planned. `received` is missing until the sheet's script is updated. */
+function receivedNote(s, kind) {
+  const names = (s.received || []).filter((r) => r.kind === kind && r.same).map((r) => r.name);
+  return names.length ? `${names.join(' and ')} received` : null;
+}
+
+/** One row for each amount that arrived but differs from the plan. */
+const receivedRows = (s, kind) => (s.received || []).filter((r) => r.kind === kind && !r.same).map((r) =>
+  h('button', { class: 'row', type: 'button', onclick: () => openReceived(r) },
+    h('span', { class: 'label' }, h('span', { class: 'merchant' }, `${r.name} received`),
+      h('small', { class: 'goal-note' }, (r.month === s.edit.month ? '' : `${fmtMonth(r.month)} · `) + (r.row ? `You planned ${fmt(r.planned)}` : 'Not in your plan'))),
+    h('span', { class: 'value num' }, fmt(r.total)), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›')));
+
+/** Pay or an investment that arrived, next to the plan, with a button to use it. */
+function openReceived(r) {
+  const pay = r.kind === 'pay';
+  const dialog = openSheet(), error = errorLine();
+  dialog.append(...[sheetHead(dialog, r.name, fmtMonth(r.month)),
+    h('div', { class: 'list' },
+      r.payments.map((p) => row(h('span', { class: 'merchant' }, p.name), fmt(p.amount), fmtDay(p.date))),
+      r.payments.length > 1 ? row('Total', fmt(r.total), null, 'total') : null,
+      r.row ? row('You planned', fmt(r.planned)) : null),
+    r.cpf ? h('div', { class: 'section-title' }, 'CPF, worked out from your pay') : null,
+    r.cpf ? h('div', { class: 'list' }, row('Pay before CPF', fmt(r.amount)), row('Your share', fmt(r.cpf.employee)),
+      row('Employer\'s share', fmt(r.cpf.employer), 'Paid on top of your pay')) : null,
+    r.row ? h('p', { class: 'help' }, pay
+      ? 'If more pay is coming for this month, wait until it has all arrived. Your budget changes when you use the new amount.'
+      : 'Your budget changes when you use the new amount.')
+      : h('p', { class: 'help' }, pay
+        ? 'To count this, add the job to the Income tab in your sheet, or match it to one in the pay_from row of the Settings tab.'
+        : 'To count this, add it to the Investments tab in your sheet, with Syfe in the name.'),
+    error,
+    r.row ? h('button', { class: 'btn', type: 'button', onclick: (e) => saveSheet(dialog, e.currentTarget, error, 'received',
+      { kind: r.kind, month: r.month, row: r.row, name: r.name, total: r.total }, `${pay ? 'Inflow' : 'Investment'} updated.`) }, `Use ${fmt(r.total)}`) : null].filter(Boolean));
+  dialog.showModal();
+}
+
 /** This month's and this year's CPF, by who pays and by account. */
 function openCpf() {
   const { cpf, month } = state.summary;
@@ -1388,6 +1501,96 @@ function openCpf() {
     h('div', { class: 'section-title' }, month), lines(cpf.month),
     h('div', { class: 'section-title' }, `${cpf.year} so far`), lines(cpf.ytd),
     h('p', { class: 'help' }, 'Estimated from the jobs ticked for CPF in your Income tab, using 2026 rates for age 35 and below.'));
+  dialog.showModal();
+}
+
+// ------------------------------------------------------------------ cards
+
+const CARD_NAMES = { jumpstart: 'SC JumpStart', krisflyer: 'UOB KrisFlyer', youtrip: 'YouTrip', paylah: 'PayLah!' };
+/** 0.015 -> "1.5%". */
+const percent = (n) => `${parseFloat((n * 100).toFixed(2))}%`;
+const miles = (n) => `${n.toLocaleString('en-SG')} mile${n === 1 ? '' : 's'}`;
+const perDollar = (n) => `${n} mile${n === 1 ? '' : 's'} per $1`;
+
+/** What each card earned this month, and which one to use. */
+function Cards() {
+  const s = state.summary;
+  const wrap = h('div', {}, header('Cards', 'Cashback, miles and which card to use'), ...notices());
+  if (!s) { wrap.append(...noNumbers()); return wrap; }
+  // Numbers saved before the sheet's script was updated don't have this yet.
+  if (!s.cards) { wrap.append(state.offline ? h('p', { class: 'help' }, 'This will show once you\'re connected.') : h('div', { class: 'skeleton' })); return wrap; }
+
+  const { cards, other, terms } = s.cards;
+  const line = (name, small, value, onclick, warn) => h('button', { class: 'row', type: 'button', onclick },
+    h('span', { class: 'label' }, h('span', { class: 'merchant' }, name), h('small', { class: warn ? 'goal-note' : '' }, small)),
+    h('span', { class: 'value num' }, value), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'));
+  const summary = {
+    jumpstart: (c) => [`${fmt(c.spent)} spent · ${percent(terms.cashback)} cashback`, fmt(c.earned)],
+    krisflyer: (c) => [`${fmt(c.spent)} spent`, miles(c.earned)],
+    youtrip: () => ['Spent, no cashback', null],
+    paylah: (c) => [c.spends.length ? 'Paid this month' : `Pay a shop once for ${percent(terms.incomeRate)} interest`, c.spends.length ? '✓' : 'Not yet'],
+  };
+  wrap.append(h('div', { class: 'section-title' }, `${longMonth(s.month.split(' ')[0])} so far`),
+    h('div', { class: 'list' },
+      cards.map((c) => {
+        const [small, value] = summary[c.id](c);
+        return line(CARD_NAMES[c.id], small, value ?? fmt(c.spent), () => openCard(c));
+      }),
+      other.map((o) => line(o.name || 'No card recorded', o.name ? 'Card not recognised' : 'Card spends with no card name', fmt(o.spent), () => openOtherCard(o), true))),
+    h('div', { class: 'section-title' }, 'Which card to use'),
+    h('div', { class: 'list' },
+      row('In Singapore dollars', 'JumpStart', `${percent(terms.cashback)} cashback`),
+      row('In foreign currency', 'YouTrip', 'No currency fee'),
+      row('Singapore Airlines, Scoot, Kris+', 'KrisFlyer', perDollar(terms.airlineMiles))),
+    h('p', { class: 'help' }, 'Estimates, based on the full amount you paid. They don\'t change your budget.'));
+  return wrap;
+}
+
+/** A card's or payment method's spends this month, newest first. */
+function spendRows(spends) {
+  if (!spends.length) return h('p', { class: 'help' }, 'No spends this month.');
+  return h('div', { class: 'list' }, spends.map((x) =>
+    row(h('span', { class: 'merchant' }, x.merchant), fmt(x.amount), fmtDay(x.date) + (x.counts ? '' : ' · Not counted'))));
+}
+
+/** One card: what it earned, its rules, and this month's spends. */
+function openCard(c) {
+  const { month, today, cards: { terms } } = state.summary;
+  const year = today.slice(0, 4), dialog = openSheet();
+  const late = 'Banks go by the date a payment is posted, so spends near the end of a month may count in the next one.';
+  const about = {
+    jumpstart: { value: fmt, word: 'Cashback', rules: [
+      `${percent(terms.cashback)} cashback, up to ${fmt(terms.cap)} a month. No minimum spend.`,
+      'Transit cards, top-ups, insurance, AXS and NETS don\'t count. Bus and MRT fares probably don\'t either.', late] },
+    krisflyer: { value: miles, word: 'Miles', rules: [
+      `${perDollar(terms.airlineMiles)} on Singapore Airlines, Scoot, KrisShop and Kris+. ${perDollar(terms.miles)} elsewhere, for every full $5 spent in the month.`,
+      'Transit, top-ups, utilities, PayPal, AXS, NETS, Shell, SPC and UOB$ shops don\'t count.', late] },
+    youtrip: { rules: ['No currency fee, and no general cashback. Check Perks in the YouTrip app for shop offers.',
+      'The first $400 you withdraw overseas each month is free, then 2%. The cash machine may charge its own fee.'] },
+    paylah: { rules: [
+      `With your income credited to DBS, paying a shop with PayLah! once in the month earns ${percent(terms.incomeRate)} a year on your first $50,000 in DBS Multiplier.`,
+      `In a month with no income credited, it's ${percent(terms.spendRate)}, for ages 18 to 29.`,
+      'Sending money to friends doesn\'t count, and the app can\'t tell the two apart, so check the list below.'] },
+  }[c.id];
+  dialog.append(...[sheetHead(dialog, CARD_NAMES[c.id], month),
+    h('div', { class: 'list' },
+      row('Spent', fmt(c.spent)),
+      c.counted < c.spent ? row('Counted', fmt(c.counted)) : null,
+      about.value ? [row(`${about.word} this month`, about.value(c.earned), null, 'total'), row(`${about.word} in ${year}`, about.value(c.yearEarned))] : null),
+    h('div', { class: 'section-title' }, 'How it works'),
+    ...about.rules.map((r) => h('p', { class: 'help' }, r)),
+    h('div', { class: 'section-title' }, 'This month\'s spends'), spendRows(c.spends)]);
+  dialog.showModal();
+}
+
+/** Spends on a card the app doesn't know, or with no card recorded, and how to fix it. */
+function openOtherCard(o) {
+  const dialog = openSheet();
+  dialog.append(sheetHead(dialog, o.name || 'No card recorded', state.summary.month),
+    h('p', { class: 'help' }, o.name
+      ? `To count these, open the Settings tab in your sheet and add “${o.name}” to the names of the right card, such as jumpstart_names.`
+      : 'To count these, fill in the card column in your sheet: in Recurring for monthly items, or in Transactions for the rest.'),
+    spendRows(o.spends));
   dialog.showModal();
 }
 
@@ -1442,7 +1645,7 @@ function ReviewCard(item) {
   const error = errorLine();
   const name = item.merchant || item.method;
   const confirm = h('button', { class: 'btn', type: 'submit', 'aria-label': `Confirm ${name}` }, 'Confirm');
-  const categories = group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); }));
+  const categories = group('Category', categoryPicker(knownCategories(), category, (c) => { category = c; error.show(''); }));
 
   const card = h('form', { class: 'review-card', novalidate: true, 'aria-label': name },
     h('div', { class: 'review-head' },
@@ -1532,9 +1735,13 @@ const handled = new Map();
 /** Category names to offer: the list from your sheet, else the last saved one, else the defaults. */
 const knownCategories = () => state.categories || store.categories || DEFAULT_CATEGORIES;
 
+let sheets = 0;
+
 /** Opens an empty bottom sheet; the caller fills it. It lives outside #app, so refreshes never touch it. */
 function openSheet() {
-  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title' });
+  const titleId = 'sheet-title-' + (++sheets);   // a sheet can open over another
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': titleId });
+  dialog.titleId = titleId;
   dialog.addEventListener('close', () => dialog.remove());
   // Tap outside to close, unless you've changed something. Both press and release must be outside, so a drag out of a field doesn't close it.
   const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientY < r.top || e.clientX < r.left || e.clientX > r.right; };
@@ -1549,7 +1756,7 @@ function openSheet() {
 
 function sheetHead(dialog, title, subtitle) {
   return h('div', { class: 'sheet-head' },
-    h('div', {}, h('h1', { id: 'sheet-title', tabindex: '-1', autofocus: true }, title), subtitle ? h('p', {}, subtitle) : null),
+    h('div', {}, h('h1', { id: dialog.titleId, tabindex: '-1', autofocus: true }, title), subtitle ? h('p', {}, subtitle) : null),
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕'));
 }
 
@@ -1611,7 +1818,7 @@ function openEditor(item) {
 
   const form = h('form', { novalidate: true }, head,
     recurring ? h('p', { class: 'help' }, 'This is a recurring item. Changes here are for this month\'s entry only; Committed uses the amount in your Recurring tab.') : null,
-    group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); })),
+    group('Category', categoryPicker(knownCategories(), category, (c) => { category = c; error.show(''); })),
     field('Paid', paid),
     field('Your share', mine),
     error,
@@ -1678,7 +1885,7 @@ function openInstalment(item, total, onDone) {
   const preview = h('div', { class: 'plan', role: 'status' });
   const error = errorLine();
   const save = h('button', { class: 'btn', type: 'submit' }, 'Set up');
-  const categories = group('Category', categoryChips(knownCategories(), category, (c) => { category = c; error.show(''); }));
+  const categories = group('Category', categoryPicker(knownCategories(), category, (c) => { category = c; error.show(''); }));
 
   const longDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
   const update = () => {
@@ -1766,16 +1973,16 @@ function Add() {
     cardGroup.hidden = m !== 'Card';
   });
 
-  const chips = h('div');
+  const picker = h('div');
   const note = h('p', { class: 'help', hidden: true }, 'Showing your last saved categories; your sheet couldn\'t be reached.');
-  const fillChips = () => chips.replaceChildren(categoryChips(knownCategories(), draft.category, pick('category')));
-  fillChips();
+  const fillCategories = () => picker.replaceChildren(categoryPicker(knownCategories(), draft.category, pick('category')));
+  fillCategories();
   if (!state.categories) {
     api('categories')
-      .then((r) => { state.categories = store.categories = r.categories; fillChips(); })
+      .then((r) => { state.categories = store.categories = r.categories; fillCategories(); })
       .catch(() => { note.hidden = false; });
   }
-  const categories = group('Category', chips, note);
+  const categories = group('Category', picker, note);
   amount.addEventListener('input', () => { draft.amount = amount.value; error.show(''); });
   merchant.addEventListener('input', () => { draft.merchant = merchant.value; });
   date.addEventListener('input', () => { draft.date = date.value === iso(new Date()) ? '' : date.value; error.show(''); });
@@ -1837,7 +2044,7 @@ function Connect() {
   const save = h('button', { class: 'btn', type: 'submit' }, 'Connect');
   const form = h('form', { novalidate: true },
     h('img', { class: 'logo', src: './icons/icon-192.png', alt: '', width: '72', height: '72' }),
-    header('Pockets', 'Connect to your Google Sheet'),
+    header('Pockets', 'Connect to your Google Sheet', false),
     h('p', { class: 'help' }, 'Paste the web app URL and the token from Finance → Show Shortcut token. They stay on this phone.'),
     field('URL', url),
     field('Token', token),
@@ -1922,7 +2129,7 @@ function showSummary(s) {
   Object.assign(state, { summary: s, offline: false, error: '' });
   if (!store.demo) localStorage.setItem('ft.summary', JSON.stringify(s));
   setBadge(s.review.count);
-  if (state.tab === 'home') render();
+  if (showsTotals()) render();
 }
 
 /** Sends what's waiting, then fetches the totals (and the review list, in the same trip). Resolves to true if it worked. */
@@ -1930,7 +2137,7 @@ async function loadSummary({ andReview = false } = {}) {
   const run = ++summaryRun;
   if (!state.summary) {
     try { state.summary = JSON.parse(localStorage.getItem('ft.summary') || 'null'); } catch { /* ignore */ }
-    if (state.summary && state.tab === 'home') render();
+    if (state.summary && showsTotals()) render();
   }
   try {
     await flushQueue();
@@ -1949,7 +2156,7 @@ async function loadSummary({ andReview = false } = {}) {
     const offline = isNetworkError(err);
     state.offline = offline && !!state.summary;
     state.error = !offline ? err.message : state.summary ? '' : 'You\'re offline. Your numbers will show once you\'re connected.';
-    if (state.tab === 'home') render();
+    if (showsTotals()) render();
     return false;
   }
 }
@@ -1960,6 +2167,7 @@ function takeReview(r, started) {
   r.items = r.items.filter((x) => !waiting.has(x.id) && !(handled.get(x.id) >= started));
   state.review = r;
   if (r.ranked.length) state.categories = store.categories = r.ranked;
+  if (r.buckets) store.buckets = r.buckets;
   state.reviewError = '';
   setBadge(r.items.length);
 }
@@ -1992,6 +2200,12 @@ const demo = (() => {
     edit: { month: '2026-12',
       income: [{ row: 2, name: 'Internship allowance', amount: 1000, cpf: false }, { row: 3, name: 'Part-time', amount: 600, cpf: true }],
       investments: [{ row: 2, name: 'Syfe', amount: 200 }] },
+    received: [
+      { kind: 'pay', month: '2026-12', row: 3, name: 'Part-time', total: 480, planned: 540, amount: 480, same: false, hasCpf: true,
+        payments: [{ date: '2026-12-18', amount: 260, name: 'NOODLE SHOP PTE. LTD.' }, { date: '2026-12-04', amount: 220, name: 'NOODLE SHOP PTE. LTD.' }],
+        cpf: { total: 82, employee: 0, employer: 82, ordinary: 50.98, special: 13.29, medisave: 17.73 } },
+      { kind: 'investment', month: '2026-12', row: 2, name: 'Syfe', total: 200, planned: 200, amount: 200, same: true, hasCpf: false, cpf: null,
+        payments: [{ date: '2026-12-10', amount: 200, name: 'Syfe Equity100' }] }],
     goalList: [{ id: 'g1', name: 'Japan trip', target: 2400, by: '2027-11', savedBefore: 480, saved: 640, spent: 380, left: 260, coveredBefore: 0, back: 0, finished: false, amount: 160, own: null,
       need: 160, reached: false, overdue: false, tooMuch: false, reachableBy: '' }],
     cpf: { year: 2026, month: { total: 162, employee: 60, employer: 102, ordinary: 100.72, special: 26.26, medisave: 35.02 },
@@ -2009,6 +2223,20 @@ const demo = (() => {
     },
     review: { count: review.length, amount: 71 },
     saved: 579.22,
+    cards: {
+      terms: { cashback: 0.01, cap: 60, miles: 0.4, airlineMiles: 1, spendRate: 0.015, incomeRate: 0.018 },
+      cards: [
+        { id: 'jumpstart', spent: 168.05, counted: 155.65, earned: 1.56, yearEarned: 1.56, spends: [
+          { date: '2026-12-20', merchant: 'KOPITIAM SQUARE', amount: 6.8, counts: true }, { date: '2026-12-19', merchant: 'SUSHIRO BUGIS', amount: 64.2, counts: true },
+          { date: '2026-12-19', merchant: 'NTUC FAIRPRICE', amount: 23.45, counts: true }, { date: '2026-12-18', merchant: 'BUS/MRT', amount: 12.4, counts: false },
+          { date: '2026-12-16', merchant: 'SHOPEE', amount: 61.2, counts: true }] },
+        { id: 'krisflyer', spent: 380, counted: 380, earned: 380, yearEarned: 380, spends: [{ date: '2026-12-18', merchant: 'SCOOT', amount: 380, counts: true }] },
+        { id: 'youtrip', spent: 86.4, counted: 86.4, earned: 0, yearEarned: 0, spends: [{ date: '2026-12-12', merchant: 'LAWSON SHIBUYA', amount: 86.4, counts: true }] },
+        { id: 'paylah', spent: 12.3, counted: 12.3, earned: 0, yearEarned: 0, spends: [
+          { date: '2026-12-19', merchant: 'PayLah', amount: 5.6, counts: true }, { date: '2026-12-17', merchant: 'PAPA FAMILY PTE. LTD.', amount: 6.7, counts: true }] },
+      ],
+      other: [{ name: '', spent: 40.5, spends: [{ date: '2026-12-01', merchant: 'Gym Membership', amount: 40.5, counts: true }] }],
+    },
     recent: [
       { id: 'r1', date: '2026-12-20', merchant: 'KOPITIAM SQUARE', category: '', amount: 6.8, status: 'new', method: 'Apple Pay' },
       { id: 'r2', date: '2026-12-19', merchant: 'NTUC FAIRPRICE', category: 'Groceries', amount: 23.45, status: 'confirmed', method: 'Apple Pay' },
@@ -2043,12 +2271,22 @@ function demoMonth(action, data) {
   }
   if (action === 'goalFinish') s.goalList.find((g) => g.id === data.id).finished = !data.undo;
   if (action === 'goalRemove') s.goalList = s.goalList.filter((g) => g.id !== data.id);
+  if (action === 'received') {
+    const r = s.received.find((x) => x.kind === data.kind && x.row === data.row);
+    (r.kind === 'pay' ? e.income : e.investments).find((x) => x.row === r.row).amount = r.amount;
+    if (r.cpf) s.cpf.month = r.cpf;
+  }
   merge(e.income, data.income);
   merge(e.investments, data.investments);
   (data.goals || []).forEach((c) => {
     s.goalList.find((x) => x.id === c.id).own = c.amount;
   });
   if (data.split) ['savings', 'food', 'variable'].forEach((k, i) => { s.split[k].pct = data.split[i]; });
+  s.received.forEach((r) => {
+    const x = (r.kind === 'pay' ? e.income : e.investments).find((y) => y.row === r.row);
+    r.planned = r.kind === 'pay' ? takeHome(x.amount, x.cpf) : x.amount;
+    r.same = r.planned === r.total;
+  });
   s.income = e.income.reduce((t, r) => t + takeHome(r.amount, r.cpf), 0);
   s.investments = e.investments.reduce((t, r) => t + r.amount, 0);
   const base = s.income - s.investments;
@@ -2079,8 +2317,8 @@ function demoMonth(action, data) {
 async function demoApi(action, data) {
   await new Promise((r) => setTimeout(r, 250));
   const summary = () => ({ ...demoMonth(action, data), review: { ...demo.summary.review, count: demo.review.length } });
-  const review = () => ({ ok: true, items: demo.review.slice(), ranked: demo.cats });
-  if (['summary', 'month', 'goal', 'goalRemove', 'goalFinish'].includes(action)) return summary();
+  const review = () => ({ ok: true, items: demo.review.slice(), ranked: demo.cats, buckets: DEFAULT_BUCKETS });
+  if (['summary', 'month', 'received', 'goal', 'goalRemove', 'goalFinish'].includes(action)) return summary();
   if (action === 'review') return review();
   if (action === 'home') return { ok: true, summary: summary(), review: review() };
   const result = demoSpend(action, data);
@@ -2133,7 +2371,7 @@ document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('c
 /** Back in the app, or back online: send what's waiting and refresh what's on screen. */
 async function wake() {
   if (state.tab === 'connect') return;
-  if (state.tab === 'home') return void loadSummary();
+  if (showsTotals()) return void loadSummary();
   await flushQueue();
   await flushEdits();
   if (state.tab === 'review') loadReview();
