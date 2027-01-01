@@ -27,42 +27,25 @@
   &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
   &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 
-  /* Raw colours: -l for light, -d for dark (iOS system colours; savings is a deeper cyan). */
-  --bg-l: #f2f2f7;
-  --bg-d: #000000;
-  --card-l: #ffffff;
-  --card-d: #1c1c1e;
-  --fill-l: rgba(120, 120, 128, 0.12);
-  --fill-d: rgba(118, 118, 128, 0.24);
-  --label-l: #000000;
-  --label-d: #ffffff;
-  --secondary-l: rgba(60, 60, 67, 0.76);   /* a little darker than Apple's, so small text is easy to read */
-  --secondary-d: rgba(235, 235, 245, 0.6);
-  --separator-l: rgba(60, 60, 67, 0.18);
-  --separator-d: rgba(84, 84, 88, 0.6);
-  --tint-l: #007aff;
-  --tint-d: #0a84ff;
-  --green-l: #34c759;
-  --green-d: #30d158;
-  --orange-l: #ff9500;
-  --orange-d: #ff9f0a;
-  --red-l: #ff3b30;
-  --red-d: #ff453a;
+  /* Colours, light then dark (iOS system colours; savings is a deeper cyan). */
+  --bg: light-dark(#f2f2f7, #000000);
+  --card: light-dark(#ffffff, #1c1c1e);
+  --fill: light-dark(rgba(120, 120, 128, 0.12), rgba(118, 118, 128, 0.24));
+  --label: light-dark(#000000, #ffffff);
+  --secondary: light-dark(rgba(60, 60, 67, 0.76), rgba(235, 235, 245, 0.6));   /* a little darker than Apple's, so small text is easy to read */
+  --separator: light-dark(rgba(60, 60, 67, 0.18), rgba(84, 84, 88, 0.6));
+  --tint: light-dark(#007aff, #0a84ff);
+  --green: light-dark(#34c759, #30d158);
+  --orange: light-dark(#ff9500, #ff9f0a);
+  --red: light-dark(#ff3b30, #ff453a);
   /* The same colours for words, dark enough to read on white. */
-  --orange-text-l: #b25000;
-  --orange-text-d: #ff9f0a;
-  --week-l: rgba(120, 120, 128, 0.1);
-  --week-d: rgba(118, 118, 128, 0.2);
-  --green-text-l: #1b7f37;
-  --green-text-d: #30d158;
-  --red-text-l: #d70015;
-  --red-text-d: #ff453a;
-  --savings-l: #1e9fd6;
-  --savings-d: #3cb4e6;
-  --ring-track-l: rgba(120, 120, 128, 0.16);
-  --ring-track-d: rgba(118, 118, 128, 0.3);
-  --bar-l: rgba(249, 249, 249, 0.86);
-  --bar-d: rgba(22, 22, 24, 0.86);
+  --orange-text: light-dark(#b25000, #ff9f0a);
+  --week: light-dark(rgba(120, 120, 128, 0.1), rgba(118, 118, 128, 0.2));
+  --green-text: light-dark(#1b7f37, #30d158);
+  --red-text: light-dark(#d70015, #ff453a);
+  --savings: light-dark(#1e9fd6, #3cb4e6);
+  --ring-track: light-dark(rgba(120, 120, 128, 0.16), rgba(118, 118, 128, 0.3));
+  --bar: light-dark(rgba(249, 249, 249, 0.86), rgba(22, 22, 24, 0.86));
   --radius: 14px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -75,72 +58,6 @@
 /* Touch screens get 44px targets (WCAG 2.5.5). */
 @media (pointer: coarse) {
   :root { --target-size: 44px; }
-}
-
-/* Tokens pick the light or dark value from the colour scheme in use. */
-@supports (color: light-dark(white, black)) {
-  :root {
-    --bg: light-dark(var(--bg-l), var(--bg-d));
-    --card: light-dark(var(--card-l), var(--card-d));
-    --fill: light-dark(var(--fill-l), var(--fill-d));
-    --label: light-dark(var(--label-l), var(--label-d));
-    --secondary: light-dark(var(--secondary-l), var(--secondary-d));
-    --separator: light-dark(var(--separator-l), var(--separator-d));
-    --tint: light-dark(var(--tint-l), var(--tint-d));
-    --green: light-dark(var(--green-l), var(--green-d));
-    --orange: light-dark(var(--orange-l), var(--orange-d));
-    --red: light-dark(var(--red-l), var(--red-d));
-    --orange-text: light-dark(var(--orange-text-l), var(--orange-text-d));
-    --red-text: light-dark(var(--red-text-l), var(--red-text-d));
-    --week: light-dark(var(--week-l), var(--week-d));
-    --green-text: light-dark(var(--green-text-l), var(--green-text-d));
-    --savings: light-dark(var(--savings-l), var(--savings-d));
-    --ring-track: light-dark(var(--ring-track-l), var(--ring-track-d));
-    --bar: light-dark(var(--bar-l), var(--bar-d));
-  }
-}
-/* Older browsers without light-dark(): follow the system setting only. */
-@supports not (color: light-dark(white, black)) {
-  :root {
-    --bg: var(--bg-l);
-    --card: var(--card-l);
-    --fill: var(--fill-l);
-    --label: var(--label-l);
-    --secondary: var(--secondary-l);
-    --separator: var(--separator-l);
-    --tint: var(--tint-l);
-    --green: var(--green-l);
-    --orange: var(--orange-l);
-    --red: var(--red-l);
-    --orange-text: var(--orange-text-l);
-    --red-text: var(--red-text-l);
-    --week: var(--week-l);
-    --green-text: var(--green-text-l);
-    --savings: var(--savings-l);
-    --ring-track: var(--ring-track-l);
-    --bar: var(--bar-l);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: var(--bg-d);
-      --card: var(--card-d);
-      --fill: var(--fill-d);
-      --label: var(--label-d);
-      --secondary: var(--secondary-d);
-      --separator: var(--separator-d);
-      --tint: var(--tint-d);
-      --green: var(--green-d);
-      --orange: var(--orange-d);
-      --red: var(--red-d);
-      --orange-text: var(--orange-text-d);
-      --red-text: var(--red-text-d);
-      --week: var(--week-d);
-      --green-text: var(--green-text-d);
-      --savings: var(--savings-d);
-      --ring-track: var(--ring-track-d);
-      --bar: var(--bar-d);
-    }
-  }
 }
 
 * { box-sizing: border-box; }
@@ -231,7 +148,7 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .chevron { color: var(--secondary); opacity: 0.6; }
 
 /* Money out and in */
-.row .value .spent, .amount .spent { color: var(--red-text); }
+.row .value .spent { color: var(--red-text); }
 .row .value .added { color: var(--green-text); }
 
 /* Rows that open in place */
@@ -257,7 +174,6 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 }
 /* Each week stands out from the spends under it */
 .weeks .fold > summary { background: var(--week); }
-.weeks .fold[open] .row:last-child { padding-bottom: 11px; }
 /* A card's icon beside its name in small text */
 .on-card { display: block; margin-top: 3px; }
 .on-card .card-icon { display: inline-block; width: 20px; height: 14px; margin-right: 5px; vertical-align: -2px; }
@@ -277,7 +193,7 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .month-btn svg { display: block; translate: 0 1.5px;   /* level with the middle of the capital letter */ width: 24px; height: 24px; fill: none; stroke: var(--tint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .text-btn.back { padding: 0; margin-block: -10px; }
 .year-bar { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; font-size: 20px; }
-.year-bar .icon-btn { color: var(--tint); font-size: 20px; }
+.year-bar .icon-btn { font-size: 20px; }
 .year-bar .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .months button { border: 0; border-radius: 10px; background: var(--fill); min-block-size: 48px; cursor: pointer; }
@@ -376,8 +292,6 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .card fieldset.group { margin: 16px 0 0; }
 .card fieldset.group > .segmented { margin: 6px 0 0; }
 .card > .amount-field { margin-bottom: 0; }
-.review-card fieldset.group { margin-top: 14px; }
-.review-card fieldset.group > legend { margin: 0; }
 
 .error { color: var(--red-text); font-size: 15px; margin: 0 4px 12px; }
 .banner.error-banner { color: var(--red-text); }
@@ -430,10 +344,9 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .sheet fieldset.group > legend { margin: 8px 0 0; }
 .field.fixed { justify-content: space-between; min-height: 44px; background: none; }
 .field.fixed span:first-child { color: var(--secondary); font-size: 15px; }
-.field input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+.field input[type="date"], .field input[type="month"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
 .field input::-webkit-date-and-time-value { text-align: right; }
 .link-btn { display: block; width: 100%; border: 0; background: none; color: var(--tint); font-size: 15px; padding: 10px; margin-top: 8px; cursor: pointer; }
-.field input[type="month"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
 .section-title.with-action { display: flex; align-items: flex-end; justify-content: space-between; margin-right: 4px; }
 .section-title.with-total { display: flex; justify-content: space-between; }
 .text-btn { border: 0; background: none; color: var(--tint); font-size: 15px; text-transform: none; letter-spacing: 0; padding: 0 12px; margin-block: -12px; min-block-size: 44px; cursor: pointer; }
@@ -448,7 +361,6 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 .goal-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--savings); }
 .goal-note { color: var(--orange-text) !important; }
 .field-help { color: var(--secondary); font-size: 13px; margin: -6px 12px 12px; }
-.segmented + .field-help { margin-top: 8px; }
 .slider { padding: 8px 0 4px; }
 .slider-head { display: flex; justify-content: space-between; gap: 12px; }
 .slider-head label { font-weight: 600; }
@@ -561,7 +473,7 @@ fieldset.group > legend { padding: 0; margin: 12px 0 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *:not(.splash) { transition: none !important; animation: none !important; }
 }
 
 /* Opening animation ("Slide in"): cards sweep in from the right and slot behind the pocket,
@@ -705,7 +617,7 @@ const DEFAULT_BUCKETS = { 'Meals': 'Food', 'Groceries': 'Food', 'Drinks & Snacks
   'Gift': 'Variable', 'Hobbies': 'Variable', 'Travel': 'Variable', 'Others': 'Variable' };
 const DEFAULT_CATEGORIES = Object.keys(DEFAULT_BUCKETS);
 
-if (new URLSearchParams(location.search).has('demo')) store.setDemo(true);
+if (new URLSearchParams(location.search).has('demo') && !store.queue.length && !store.edits.length) store.setDemo(true);   // never while real changes wait to be sent
 
 // view: the earlier month being looked at ("yyyy-mm"), or null; past: its numbers. open: which Details rows are open.
 const state = { tab: 'home', summary: null, view: null, past: null, open: new Set(), cpfYear: false, review: null, categories: null, offline: false, error: '', reviewError: '', draft: null };
@@ -938,20 +850,15 @@ function toast(text, { ms = 4000, undo, onClose } = {}) {
   if (undo) el.append(h('button', { type: 'button', class: 'toast-undo', onclick: () => { undo(); closeToast(el); } }, 'Undo'));
   el.append(close);
   el.gone = () => { el.gone = () => {}; el.remove(); onClose?.(); };
-  const hasPopover = 'popover' in HTMLElement.prototype;
-  if (hasPopover) {
-    el.setAttribute('popover', 'manual');
-    close.setAttribute('popovertarget', el.id);
-    close.setAttribute('popovertargetaction', 'hide');
-    el.addEventListener('beforetoggle', (e) => {
-      if (e.newState === 'closed' && el.contains(document.activeElement) && prior && prior.isConnected) prior.focus();
-    });
-    el.addEventListener('toggle', (e) => { if (e.newState === 'closed') el.gone(); });
-  } else {
-    close.addEventListener('click', () => closeToast(el));
-  }
+  el.setAttribute('popover', 'manual');
+  close.setAttribute('popovertarget', el.id);
+  close.setAttribute('popovertargetaction', 'hide');
+  el.addEventListener('beforetoggle', (e) => {
+    if (e.newState === 'closed' && el.contains(document.activeElement) && prior && prior.isConnected) prior.focus();
+  });
+  el.addEventListener('toggle', (e) => { if (e.newState === 'closed') el.gone(); });
   region.append(el);
-  if (hasPopover) el.showPopover();
+  el.showPopover();
 
   const spoken = undo ? `${text} Actions available` : text;
   if (typeof document.ariaNotify === 'function') document.ariaNotify(spoken);
@@ -971,7 +878,7 @@ function toast(text, { ms = 4000, undo, onClose } = {}) {
 }
 
 function closeToast(el) {
-  if (el.hasAttribute('popover') && el.matches(':popover-open')) el.hidePopover();
+  if (el.matches(':popover-open')) el.hidePopover();
   else el.gone();
 }
 
@@ -1172,6 +1079,8 @@ function header(title, subtitle, bar = true) {
     h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null));
 }
 
+const chevron = () => h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›');
+
 function iconButton(name, label, onclick) {
   return h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick, html: ICONS[name] });
 }
@@ -1263,7 +1172,7 @@ function Home() {
   if (failed) {
     wrap.append(h('div', { class: 'list' }, h('button', { class: 'row warning', type: 'button', onclick: () => go('settings') },
       h('span', { class: 'label' }, `${failed} spend${failed === 1 ? '' : 's'} saved offline couldn't be sent`),
-      h('span', { class: 'chevron' }, '›'))));
+      chevron())));
   }
   if (!s) {
     wrap.append(...noNumbers());
@@ -1348,7 +1257,7 @@ function coverRows({ moved, coverers, coveredBy }, key) {
 function fold(key, label, value, body, { small, group, open = state.open } = {}) {
   const el = h('details', { class: 'fold', name: group, ...(open.has(key) && { open: true }) },
     h('summary', { class: 'row' }, h('span', { class: 'label' }, label, small ? h('small', {}, small) : null),
-      h('span', { class: 'value num' }, value), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›')),
+      h('span', { class: 'value num' }, value), chevron()),
     h('div', { class: 'fold-body' }, body));
   el.addEventListener('toggle', () => { if (el.open) open.add(key); else open.delete(key); });
   // When a longer row above closes, the one you tapped can slide off the top: bring it back.
@@ -1578,7 +1487,7 @@ async function saveSheet(dialog, button, error, action, data, message) {
     dialog.close();
     showSummary(s);
     toast(message);
-    // A goal is also a category, so the review cards need new tiles.
+    // A goal is also a category, so the review cards' dropdowns need it.
     if (action.startsWith('goal')) { reviewCards.clear(); loadReview(); }
   } catch (err) {
     error.show(saveError(err));
@@ -1753,13 +1662,13 @@ function openEditMonth() {
  * A goal's money, adding up to what's left. Spent opens to show its spends.
  * `saved`: the field for what was saved before this month, when it can be changed.
  */
-function potRows(g, saved) {
+function potRows(g, saved, open) {
   const month = longMonth(state.summary.month.split(' ')[0]), spends = g.spends || [];
   return h('div', { class: 'list' },
     saved ? h('div', { class: 'row edit-row' }, h('label', { class: 'label', for: saved.id }, `Saved before ${month}`), saved)
       : row(`Saved before ${month}`, fmt(g.savedBefore)),
     g.amount > 0 ? row(`Added in ${month}`, added(g.amount)) : null,
-    spends.length ? fold('spent', 'Spent', spent(g.spent), spends.map((t) => spendRow(t)), { open: new Set() }) : row('Spent', spent(g.spent)),
+    spends.length ? fold('spent', 'Spent', spent(g.spent), spends.map((t) => spendRow(t, refreshSheets)), { open }) : row('Spent', spent(g.spent)),
     row(potWord(g).replace(/^./, (c) => c.toUpperCase()), fmt(Math.abs(g.left)), null, 'total'));
 }
 
@@ -1775,8 +1684,18 @@ function openGoal(g) {
   const by = h('input', { type: 'month', min: month, placeholder: 'YYYY-MM', value: g ? g.by : '' });
   const saved = moneyInput(g ? g.savedBefore : null);
   saved.id = 'goal-saved';
+  const open = new Set(), pot = () => potRows(g, g.finished ? null : saved, open);
+  let rows = g && pot();
+  // After you edit one of its spends, and when new numbers arrive.
+  if (g) dialog.refresh = () => {
+    const now = state.summary.goalList.find((x) => x.id === id);
+    if (!now || !!now.finished !== !!g.finished || document.activeElement === saved) return;
+    g = now;
+    const old = rows;
+    old.replaceWith(rows = pot());
+  };
   if (g?.finished) {
-    dialog.append(sheetHead(dialog, g.name, 'Finished this month'), potRows(g),
+    dialog.append(sheetHead(dialog, g.name, 'Finished this month'), rows,
       h('p', { class: 'help' }, g.back > 0 ? `${fmt(g.back)} went back to Savings.` : g.left < 0 ? `Savings covered the extra ${fmt(-g.left)}.` : 'Every dollar was used.'),
       error,
       h('button', { class: 'btn secondary', type: 'button', onclick: (e) =>
@@ -1796,7 +1715,7 @@ function openGoal(g) {
 
   const form = h('form', { novalidate: true, 'aria-labelledby': dialog.titleId },
     sheetHead(dialog, g ? g.name : 'New goal', g ? 'Pick this goal on a spend to pay from it' : 'Set aside from Savings every month'),
-    g ? potRows(g, saved) : null,
+    rows,
     field('Name', name), field('Amount to save', target), field('Reach it by', by), g ? null : field('Already saved', saved),
     preview, error,
     h('div', { class: 'actions-row' },
@@ -1829,7 +1748,7 @@ const receivedRows = (s, kind) => (s.received || []).filter((r) => r.kind === ki
   h('button', { class: 'row', type: 'button', onclick: () => openReceived(r) },
     h('span', { class: 'label' }, h('span', { class: 'merchant' }, `${r.name} received`),
       h('small', { class: 'goal-note' }, (r.month === s.edit.month ? '' : `${fmtMonth(r.month)} · `) + (r.row ? `You planned ${fmt(r.planned)}` : 'Not in your plan'))),
-    h('span', { class: 'value num' }, fmt(r.total)), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›')));
+    h('span', { class: 'value num' }, fmt(r.total)), chevron()));
 
 /** Pay or an investment that arrived, next to the plan, with a button to use it. */
 function openReceived(r) {
@@ -1887,7 +1806,11 @@ function cardIcon(id) {
     : '<svg viewBox="0 0 34 24" width="100%" height="100%" style="display:block"><rect x="1" y="1" width="32" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity=".5"/></svg>' });
 }
 /** Which card a spend was on, for its icon, or ''. */
-const cardOf = (t) => (t.method === 'PayLah' ? 'paylah' : CARDS.find(([, short]) => (t.card || '').toLowerCase().includes(short.toLowerCase()))?.[2] || '');
+function cardOf(t) {
+  if (t.method === 'PayLah') return 'paylah';
+  const card = (t.card || '').toLowerCase(), names = state.summary?.cards?.terms.names || {};   // the card names in the sheet's Settings tab
+  return card && CARDS.find(([, short, id]) => `${short},${names[id] || ''}`.toLowerCase().split(',').some((w) => w.trim() && card.includes(w.trim())))?.[2] || '';
+}
 /** "20 Dec · 12:41", then the card with its icon on the next line. */
 function spendLine(t) {
   const id = cardOf(t);
@@ -1915,7 +1838,7 @@ function CardDetails(s) {
   const { cards, other, terms } = s.cards;
   const line = (id, name, small, value, onclick, warn) => h('button', { class: 'row', type: 'button', onclick }, cardIcon(id),
     h('span', { class: 'label' }, h('span', { class: 'merchant' }, name), h('small', { class: warn ? 'goal-note' : '' }, small)),
-    h('span', { class: 'value num' }, value), h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'));
+    h('span', { class: 'value num' }, value), chevron());
   const summary = {
     jumpstart: (c) => [`${fmt(c.spent)} spent · ${percent(terms.cashback)} cashback`, fmt(c.earned)],
     krisflyer: (c) => [`${fmt(c.spent)} spent`, miles(c.earned)],
@@ -2078,7 +2001,7 @@ function ReviewCard(item) {
   const first = item.merchant || item.method;
   const heading = h('h3', { tabindex: '-1' }, first);
   const title = nameEditor(heading, first);
-  const confirm = h('button', { class: 'btn', type: 'submit', 'aria-label': `Confirm ${first}` }, 'Confirm');
+  const confirmBtn = h('button', { class: 'btn', type: 'submit', 'aria-label': `Confirm ${first}` }, 'Confirm');
   const categories = categoryField(category, (c) => { category = c; error.show(''); });
 
   const card = h('form', { class: 'review-card', novalidate: true, 'aria-label': first },
@@ -2098,7 +2021,7 @@ function ReviewCard(item) {
     error,
     h('div', { class: 'actions-row' },
       h('button', { class: 'btn danger', type: 'button', 'aria-label': `Delete ${first}`, onclick: () => remove() }, 'Delete'),
-      confirm));
+      confirmBtn));
 
   card.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2214,8 +2137,13 @@ function sheetHead(dialog, title, subtitle) {
 function refreshAfter(id, summary) {
   handled.set(id, Date.now());
   dropFromReview(id);
-  if (summary) showSummary(summary); else loadSummary();
+  if (!summary) return void loadSummary();
+  showSummary(summary);
+  if (state.view) loadPast();
 }
+
+/** Spends typed in by hand, not read from Apple Pay or a bank email. */
+const typedByHand = (t) => ['app', 'shortcut-manual', 'sheet'].includes(t.source);
 
 /** Edit a spend: name, category, amount; delete it; or turn it into monthly payments. */
 function openEditor(item, onChange) {
@@ -2271,7 +2199,7 @@ function openEditor(item, onChange) {
     return null;
   };
   // A spend you typed in yourself is corrected. For one from the bank, the full amount is kept for cashback.
-  const typed = item.amountPaid == null || (item.amountMine == null && ['app', 'shortcut-manual', 'sheet'].includes(item.source));
+  const typed = item.amountPaid == null || (item.amountMine == null && typedByHand(item));
 
   // Pay monthly sits level with the card's name, on the right.
   if (!recurring) {
@@ -2343,7 +2271,7 @@ function openInstalment(item, total, onDone) {
   const [y, m] = by * 12 + bm < thisMonth[0] * 12 + thisMonth[1] ? thisMonth : [by, bm];
   const end = y * 12 + m - 1 + 11;
   // Apple Pay and bank emails record the real purchase date, so only spends typed by hand can change it.
-  const manual = ['app', 'shortcut-manual', 'sheet'].includes(item.source);
+  const manual = typedByHand(item);
   const first = h('input', { type: 'date', min: isoDate(...thisMonth, 1), value: isoDate(y, m, bd) });
   const until = h('input', { type: 'date', value: isoDate(Math.floor(end / 12), end % 12 + 1, bd) });
   const preview = h('div', { class: 'plan', role: 'status' });
@@ -2523,7 +2451,7 @@ function Connect() {
       ? h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
         onclick: () => go('settings') }, 'Cancel'))
       : h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary', type: 'button',
-        onclick: () => { store.setDemo(true); go('home'); } }, 'Try with sample data')));
+        onclick: () => { store.setDemo(true); forgetNumbers(); go('home'); } }, 'Try with sample data')));
   [url, token].forEach((i) => i.addEventListener('input', () => error.show('')));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2533,7 +2461,7 @@ function Connect() {
     if (!token.value.trim()) return error.show('Paste your token.', token);
     store.save(url.value, token.value);
     save.disabled = true;
-    try { await api('categories'); go('home'); } catch (err) { error.show(err.message); save.disabled = false; }
+    try { await api('categories'); forgetNumbers(); go('home'); } catch (err) { error.show(err.message); save.disabled = false; }
   });
   return form;
 }
@@ -2561,9 +2489,9 @@ function Settings() {
         go('home', true);
         if (await loadSummary({ andReview: true })) toast('Up to date.');
       } },
-        h('span', { class: 'label' }, 'Refresh from sheet'), h('span', { class: 'chevron' }, '›')),
+        h('span', { class: 'label' }, 'Refresh from sheet'), chevron()),
       h('button', { class: 'row', type: 'button', onclick: () => go('connect') },
-        h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), h('span', { class: 'chevron' }, '›'))),
+        h('span', { class: 'label' }, store.demo ? 'Connect your sheet' : 'Change URL or token'), chevron())),
     ...failedList,
     h('div', { class: 'actions-row spaced' }, h('button', { class: 'btn secondary leave', type: 'button', onclick: disconnect },
       'Disconnect this phone')));
@@ -2582,10 +2510,15 @@ function disconnect() {
   const warning = unsent ? `\n\n${unsent === 1 ? '1 change on this phone hasn\'t' : unsent + ' changes on this phone haven\'t'} reached your sheet and will be lost.` : '';
   if (!confirm('Remove the URL and token from this phone?' + warning)) return;
   store.clear();
+  forgetNumbers();
+  go('connect');
+}
+
+/** Clears what's on screen, before switching between sheets or sample data. */
+function forgetNumbers() {
   reviewCards.clear();
   Object.assign(state, { summary: null, view: null, past: null, review: null, categories: null, offline: false, error: '', reviewError: '', draft: null });
   setBadge(0);
-  go('connect');
 }
 
 // ------------------------------------------------------------------ loading
@@ -2644,8 +2577,8 @@ function takeReview(r, started) {
 }
 
 async function loadReview() {
-  const shown = () => JSON.stringify([state.review?.items, state.reviewError]);
-  const started = Date.now(), before = shown();
+  const showing = () => JSON.stringify([state.review?.items, state.reviewError]);
+  const started = Date.now(), before = showing();
   try {
     takeReview(await api('review'), started);
   } catch (err) {
@@ -2653,7 +2586,7 @@ async function loadReview() {
     state.reviewError = isNetworkError(err) ? 'You\'re offline. Try again when you\'re connected.' : err.message;
   }
   // Nothing new: leave the screen alone, so whatever you're typing or tapping isn't interrupted.
-  if (state.tab === 'review' && shown() !== before) render();
+  if (state.tab === 'review' && showing() !== before) render();
 }
 
 // ------------------------------------------------------------------ demo data
@@ -2667,7 +2600,7 @@ const demo = (() => {
   ];
   const summary = {
     ok: true, month: 'Dec 2026', today: '2026-12-20', past: false, months: ['2026-10', '2026-11', '2026-12'],
-    income: 1540, investments: 200, goals: 160, toBudget: 1180, goalsExtra: 0, goalsBack: 0,
+    income: 1540, investments: 200, goals: 160, goalsExtra: 0, goalsBack: 0,
     edit: { month: '2026-12',
       income: [{ row: 2, name: 'Internship allowance', amount: 1000, cpf: false }, { row: 3, name: 'Part-time', amount: 600, cpf: true }],
       investments: [{ row: 2, name: 'Syfe', amount: 200 }] },
@@ -2686,14 +2619,13 @@ const demo = (() => {
     food: {
       budget: 335, spent: 203.3, left: 131.7,
       weeks: [
-        { week: 'W1', from: '2026-12-01', to: '2026-12-06', days: 6, allowance: 64.84, spent: 58.2, available: 64.84, left: 6.64 },
-        { week: 'W2', from: '2026-12-07', to: '2026-12-13', days: 7, allowance: 75.65, spent: 81.9, available: 82.29, left: 0.39 },
-        { week: 'W3', from: '2026-12-14', to: '2026-12-20', days: 7, allowance: 75.65, spent: 63.2, available: 76.04, left: 12.84 },
+        { week: 'W1', from: '2026-12-01', to: '2026-12-06', spent: 58.2, available: 64.84, left: 6.64 },
+        { week: 'W2', from: '2026-12-07', to: '2026-12-13', spent: 81.9, available: 82.29, left: 0.39 },
+        { week: 'W3', from: '2026-12-14', to: '2026-12-20', spent: 63.2, available: 76.04, left: 12.84 },
       ],
-      thisWeek: { week: 'W3', left: 12.84, daysLeft: 1, perDay: 12.84 },
+      thisWeek: { week: 'W3', left: 12.84 },
     },
-    review: { count: review.length, amount: 71 },
-    saved: 617.22,
+    review: { count: review.length },
     cards: {
       terms: { cashback: 0.01, cap: 60, miles: 0.4, airlineMiles: 1, spendRate: 0.015, incomeRate: 0.018 },
       cards: [
@@ -2785,7 +2717,7 @@ function demoMonth(action, data) {
     const n = 2026 * 12 + 11 + Math.ceil((g.target - g.savedBefore) / pool) - 1;
     g.reachableBy = g.tooMuch && pool > 0 ? `${Math.floor(n / 12)}-${pad2(n % 12 + 1)}` : '';
   });
-  Object.assign(s, { goals: total, goalsExtra: extra, goalsBack: back, toBudget: base - total });
+  Object.assign(s, { goals: total, goalsExtra: extra, goalsBack: back });
   Object.entries(s.split).forEach(([k, x]) => { x.amount = base * x.pct - (k === 'savings' ? total : 0); });
   s.variable.budget = s.split.variable.amount;
   s.variable.free = s.variable.budget - s.variable.committed - s.variable.other;
@@ -2872,14 +2804,14 @@ function demoSpend(action, data) {
 })();
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
-/** Back in the app, or back online: send what's waiting and refresh what's on screen. */
-async function wake() {
+/** Back in the app, or back online (often both at once): send what's waiting and refresh what's on screen. */
+const wake = shared(async () => {
   if (state.tab === 'connect') return;
-  if (showsTotals()) return void loadSummary();
+  if (showsTotals()) return void await loadSummary();
   await flushQueue();
   await flushEdits();
-  if (state.tab === 'review') loadReview();
-}
+  if (state.tab === 'review') await loadReview();
+});
 window.addEventListener('online', wake);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseEdits(); else wake(); });
 
