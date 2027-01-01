@@ -1295,6 +1295,7 @@ function openVariable() {
     const all = spendsIn(s, 'Variable'), isSub = (t) => t.category === 'Subscriptions';
     const subs = all.filter(isSub), rest = all.filter((t) => !isSub(t));
     const sum = (list) => cents(list.reduce((t, x) => t + x.amount, 0));
+    const unpaid = (s.unpaid || []).filter((x) => bucketOf(x.category) === 'Variable');   // regular payments from the Recurring tab
     const toCome = cents(s.variable.committed - sum(paid));   // instalments not yet charged this month
     const warning = (s.variable.warning || '').replace(/ of Variable$/, '');
     const section = (title, total, list) => (total > 0 || list.length
@@ -1307,7 +1308,10 @@ function openVariable() {
     warning ? h('p', { class: 'help' }, `${warning} of Variable.`) : null,
     ...section('Spending', cents(s.variable.other - sum(subs)), rest),
     ...section('Subscriptions', sum(subs), subs),
-    ...section('Instalments', s.variable.committed, paid)];
+    ...section('Instalments', s.variable.committed, paid),
+    ...(unpaid.length ? [h('div', { class: 'section-title with-total' }, h('span', {}, 'Not paid yet'), h('span', { class: 'num' }, fmt(sum(unpaid)))),
+      h('div', { class: 'list' }, unpaid.map((x) => row(x.name, fmt(x.amount), x.category))),
+      h('p', { class: 'help' }, 'These count once you\'re charged.')] : [])];
   });
 }
 
@@ -2626,6 +2630,7 @@ const demo = (() => {
       thisWeek: { week: 'W3', left: 12.84 },
     },
     review: { count: review.length },
+    unpaid: [{ name: 'iCloud', category: 'Subscriptions', amount: 3.98 }, { name: 'ZYM Mobile', category: 'Bills', amount: 10.1 }],
     cards: {
       terms: { cashback: 0.01, cap: 60, miles: 0.4, airlineMiles: 1, spendRate: 0.015, incomeRate: 0.018 },
       cards: [
@@ -2736,7 +2741,7 @@ async function demoApi(action, data) {
     const [y, m] = data.view.split('-').map(Number);
     const past = JSON.parse(JSON.stringify(s).replaceAll('2026-12', data.view));
     past.food.thisWeek = null;
-    return { ...past, today: s.today, months: s.months, past: true, goalList: [], received: [], month: new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + ' ' + y,
+    return { ...past, today: s.today, months: s.months, past: true, unpaid: [], goalList: [], received: [], month: new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + ' ' + y,
       recent: past.spends.slice(0, 12) };
   };
   const review = () => ({ ok: true, items: demo.review.slice(), ranked: demo.cats, buckets: DEFAULT_BUCKETS });
