@@ -1233,9 +1233,18 @@ function Home() {
   return wrap;
 }
 
-/** What's left in each budget once overspending is covered by the others (see coverOverspend), and how much moved. */
+/** Regular payments from the Recurring tab that come out of Variable and haven't been charged yet this month. */
+function notPaidYet(s) {
+  const list = (s.unpaid || []).filter((x) => bucketOf(x.category) === 'Variable');
+  return { list, total: cents(list.reduce((t, x) => t + x.amount, 0)) };
+}
+
+/**
+ * What's left in each budget, and how much moved: payments still to come are taken off Variable first, then
+ * overspending is covered by the other budgets (see coverOverspend).
+ */
 function covered(s) {
-  const { left, moves } = coverOverspend(s.split.savings.amount, s.food.left, s.variable.free);
+  const { left, moves } = coverOverspend(s.split.savings.amount, s.food.left, cents(s.variable.free - notPaidYet(s).total));
   const names = Object.fromEntries(BUDGETS), list = (keys) => keys.map((k) => names[k]).join(' and ');
   return { left,
     /** dir 'to': what other budgets gave to `key`; 'from': what it gave to them. */
@@ -1295,7 +1304,7 @@ function openVariable() {
     const all = spendsIn(s, 'Variable'), isSub = (t) => t.category === 'Subscriptions';
     const subs = all.filter(isSub), rest = all.filter((t) => !isSub(t));
     const sum = (list) => cents(list.reduce((t, x) => t + x.amount, 0));
-    const unpaid = (s.unpaid || []).filter((x) => bucketOf(x.category) === 'Variable');   // regular payments from the Recurring tab
+    const unpaid = notPaidYet(s);
     const toCome = cents(s.variable.committed - sum(paid));   // instalments not yet charged this month
     const warning = (s.variable.warning || '').replace(/ of Variable$/, '');
     const section = (title, total, list) => (total > 0 || list.length
@@ -1303,15 +1312,16 @@ function openVariable() {
     return [h('div', { class: 'list' },
       row('Budget', fmt(s.variable.budget)),
       row('Total spending', spent(cents(s.variable.other + s.variable.committed)), toCome > 0 ? `Includes ${fmt(toCome)} of instalments still to come` : null),
+      unpaid.total > 0 ? row('Not paid yet', spent(unpaid.total)) : null,
       coverRows(cover, 'variable'),
       row(left < 0 ? 'Over' : 'Left', fmt(Math.abs(left)), null, 'total')),
     warning ? h('p', { class: 'help' }, `${warning} of Variable.`) : null,
     ...section('Spending', cents(s.variable.other - sum(subs)), rest),
     ...section('Subscriptions', sum(subs), subs),
     ...section('Instalments', s.variable.committed, paid),
-    ...(unpaid.length ? [h('div', { class: 'section-title with-total' }, h('span', {}, 'Not paid yet'), h('span', { class: 'num' }, fmt(sum(unpaid)))),
-      h('div', { class: 'list' }, unpaid.map((x) => row(x.name, fmt(x.amount), x.category))),
-      h('p', { class: 'help' }, 'These count once you\'re charged.')] : [])];
+    ...(unpaid.list.length ? [h('div', { class: 'section-title with-total' }, h('span', {}, 'Not paid yet'), h('span', { class: 'num' }, fmt(-unpaid.total))),
+      h('div', { class: 'list' }, unpaid.list.map((x) => row(x.name, fmt(-x.amount), x.category))),
+      h('p', { class: 'help' }, 'Already taken off what\'s left.')] : [])];
   });
 }
 
