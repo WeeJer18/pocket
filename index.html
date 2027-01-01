@@ -1133,7 +1133,7 @@ function Home() {
   wrap.append(h('div', { class: 'section-title with-action' }, h('span', {}, 'Variable'),
     s.variable.warning ? h('span', { class: 'title-warning' }, s.variable.warning.replace(/ of Variable$/, '')) : null), h('div', { class: 'list' },
     row('Budget', fmt(s.variable.budget)),
-    row('Committed', fmt(s.variable.committed), 'Subscriptions and instalments'),
+    row('Committed', fmt(s.variable.committed), 'Monthly instalments'),
     row('Other spends', fmt(s.variable.other)),
     moved('variable', 'from') > 0 ? row(`Covering ${coveredBy('variable')}`, fmt(-moved('variable', 'from'))) : null,
     moved('variable', 'to') > 0 ? row(`Covered by ${coverers('variable')}`, '+' + fmt(moved('variable', 'to'))) : null,
@@ -1600,7 +1600,7 @@ function openOtherCard(o) {
   dialog.append(sheetHead(dialog, o.name || 'No card recorded', state.summary.month),
     h('p', { class: 'help' }, o.name
       ? `To count these, open the Settings tab in your sheet and add “${o.name}” to the names of the right card, such as jumpstart_names.`
-      : 'To count these, fill in the card column in your sheet: in Recurring for monthly items, or in Transactions for the rest.'),
+      : 'To count these, fill in the card column in your sheet: in Recurring for instalments, or in Transactions for the rest.'),
     spendRows(o.spends));
   dialog.showModal();
 }
@@ -1828,7 +1828,7 @@ function openEditor(item) {
   };
 
   const form = h('form', { novalidate: true }, head,
-    recurring ? h('p', { class: 'help' }, 'This is a recurring item. Changes here are for this month\'s entry only; Committed uses the amount in your Recurring tab.') : null,
+    recurring ? h('p', { class: 'help' }, 'This is an instalment. Changes here are for this month\'s entry only; Committed uses the amount in your Recurring tab.') : null,
     group('Category', categoryPicker(knownCategories(), category, (c) => { category = c; error.show(''); })),
     field('Paid', paid),
     field('Your share', mine),
@@ -2222,7 +2222,7 @@ const demo = (() => {
     cpf: { year: 2026, month: { total: 162, employee: 60, employer: 102, ordinary: 100.72, special: 26.26, medisave: 35.02 },
       ytd: { total: 324, employee: 120, employer: 204, ordinary: 201.44, special: 52.52, medisave: 70.04 } },
     split: { savings: { pct: 0.5, amount: 510 }, food: { pct: 0.25, amount: 335 }, variable: { pct: 0.25, amount: 335 } },
-    variable: { budget: 335, committed: 311.08, other: 48.4, free: -24.48, warning: 'Recurring items take more than half of Variable' },
+    variable: { budget: 335, committed: 112, other: 247.48, free: -24.48, warning: '' },
     food: {
       budget: 335, spent: 241.3, left: 93.7,
       weeks: [
