@@ -1,10 +1,10 @@
 // Caches the app's own files so it opens offline. Data requests to Google are never cached.
-const CACHE = 'pockets-v15';
+const CACHE = 'pockets-v16';
 const SHELL = ['./', './manifest.webmanifest',
   './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -22,7 +22,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // Any page address opens the app itself.
   const saved = async () => (await caches.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? caches.match('./') : undefined);
-  const fresh = fetch(req).then((res) => ({ res, copy: res.ok ? res.clone() : null }));
+  // GitHub lets browsers reuse a file for 10 minutes; no-cache checks for a newer one every time.
+  const fresh = fetch(req, { cache: 'no-cache' }).then((res) => ({ res, copy: res.ok ? res.clone() : null }));
   event.waitUntil(fresh.then(({ copy }) => copy && caches.open(CACHE).then((c) => c.put(req, copy))).catch(() => {}));
   // An error page never replaces a working saved copy.
   const answer = fresh.then(async ({ res }) => (res.ok ? res : (await saved()) || res));
