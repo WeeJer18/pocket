@@ -580,15 +580,25 @@ const state = { tab: 'home', summary: null, review: null, categories: null, offl
 
 // ------------------------------------------------------------------ API
 
+const API_TIMEOUT = 60000;   // the sheet can wait 20 s for another change to finish
+
 async function api(action, data = {}) {
   if (store.demo) return demoApi(action, data);
   // text/plain keeps this a "simple" request: Apps Script can't answer CORS preflights.
-  const res = await fetch(store.url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ token: store.token, action, ...data }),
-  });
-  const text = await res.text();
+  let text;
+  try {
+    const res = await fetch(store.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: store.token, action, ...data }),
+      // A request can hang for good if the phone pauses the app partway, and everything after it would wait.
+      signal: AbortSignal.timeout?.(API_TIMEOUT),
+    });
+    text = await res.text();
+  } catch (err) {
+    // Safari and Chrome name a timeout differently. Either way it's a connection problem, so it's sent again later.
+    throw err instanceof TypeError ? err : new TypeError('Google Sheets took too long to answer.');
+  }
   let body;
   try { body = JSON.parse(text); } catch {
     throw new Error('The web app URL did not return data. Check it ends in /exec and has no /u/0/ in it.');
@@ -671,14 +681,14 @@ const flushEdits = shared(async () => {
     } catch (err) {
       if (!givesUp({ tries }, err)) { store.edits = countTry(store.edits, same, err); return null; }
       // A delete that's sent twice finds nothing the second time, which is fine.
-      if (!(action === 'delete' && /no longer exists/.test(err.message))) refused = err.message;
+      if (!(action === 'delete' && data.id && /no longer exists/.test(err.message))) refused = err.message;
     }
     const sent = store.edits.findIndex(same);
     store.edits = store.edits.filter((e, i) => i !== sent);
     if (refused) {
       handled.delete(data.id);
       reviewCards.delete(data.id);
-      toast(`${name} wasn't saved: ${refused}`, { ms: 8000 });
+      toast(`${name} wasn't ${action === 'delete' ? 'deleted' : 'saved'}: ${refused}`, { ms: 8000 });
       loadReview();
     } else {
       handled.set(data.id, Date.now());
@@ -1020,7 +1030,8 @@ function iconButton(name, label, onclick) {
 function notices() {
   return [
     store.demo ? h('div', { class: 'banner' }, 'Demo mode: sample data, nothing is saved.') : null,
-    state.offline ? h('div', { class: 'banner' }, 'Offline: showing the last update.') : null,
+    state.offline ? h('div', { class: 'banner' }, 'Offline: showing the last update.'
+      + (store.edits.length ? ` ${store.edits.length === 1 ? 'A change is' : `${store.edits.length} changes are`} waiting to reach your sheet.` : '')) : null,
     state.error ? h('div', { class: 'banner error-banner', role: 'alert' }, state.error) : null].filter(Boolean);
 }
 
@@ -1479,7 +1490,7 @@ function openReceived(r) {
     r.cpf ? h('div', { class: 'list' }, row('Pay before CPF', fmt(r.amount)), row('Your share', fmt(r.cpf.employee)),
       row('Employer\'s share', fmt(r.cpf.employer), 'Paid on top of your pay')) : null,
     r.row ? h('p', { class: 'help' }, pay
-      ? 'If more pay is coming for this month, wait until it has all arrived. Your budget changes when you use the new amount.'
+      ? 'You changed this amount after your pay arrived. Use the amount received to go back to it.'
       : 'Your budget changes when you use the new amount.')
       : h('p', { class: 'help' }, pay
         ? 'To count this, add the job to the Income tab in your sheet, or match it to one in the pay_from row of the Settings tab.'
@@ -2201,11 +2212,11 @@ const demo = (() => {
       income: [{ row: 2, name: 'Internship allowance', amount: 1000, cpf: false }, { row: 3, name: 'Part-time', amount: 600, cpf: true }],
       investments: [{ row: 2, name: 'Syfe', amount: 200 }] },
     received: [
-      { kind: 'pay', month: '2026-12', row: 3, name: 'Part-time', total: 480, planned: 540, amount: 480, same: false, hasCpf: true,
-        payments: [{ date: '2026-12-18', amount: 260, name: 'NOODLE SHOP PTE. LTD.' }, { date: '2026-12-04', amount: 220, name: 'NOODLE SHOP PTE. LTD.' }],
-        cpf: { total: 82, employee: 0, employer: 82, ordinary: 50.98, special: 13.29, medisave: 17.73 } },
-      { kind: 'investment', month: '2026-12', row: 2, name: 'Syfe', total: 200, planned: 200, amount: 200, same: true, hasCpf: false, cpf: null,
-        payments: [{ date: '2026-12-10', amount: 200, name: 'Syfe Equity100' }] }],
+      { kind: 'pay', month: '2026-12', row: 3, name: 'Part-time', total: 540, planned: 540, amount: 600, same: true, hasCpf: true,
+        payments: [{ date: '2026-12-18', amount: 300, name: 'NOODLE SHOP PTE. LTD.' }, { date: '2026-12-04', amount: 240, name: 'NOODLE SHOP PTE. LTD.' }],
+        cpf: { total: 162, employee: 60, employer: 102, ordinary: 100.72, special: 26.26, medisave: 35.02 } },
+      { kind: 'investment', month: '2026-12', row: 2, name: 'Syfe', total: 100, planned: 200, amount: 100, same: false, hasCpf: false, cpf: null,
+        payments: [{ date: '2026-12-10', amount: 100, name: 'Syfe Equity100' }] }],
     goalList: [{ id: 'g1', name: 'Japan trip', target: 2400, by: '2027-11', savedBefore: 480, saved: 640, spent: 380, left: 260, coveredBefore: 0, back: 0, finished: false, amount: 160, own: null,
       need: 160, reached: false, overdue: false, tooMuch: false, reachableBy: '' }],
     cpf: { year: 2026, month: { total: 162, employee: 60, employer: 102, ordinary: 100.72, special: 26.26, medisave: 35.02 },
